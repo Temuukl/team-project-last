@@ -1,0 +1,2564 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>SFS Manager - 현장 관리자 / 소장 전용 앱 (KO/MN/ZH/EN/UZ)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css');
+    * { font-family: 'Pretendard', sans-serif; -webkit-tap-highlight-color: transparent; }
+    body { background-color: #0b1120; }
+    .app-screen {
+      max-width: 460px;
+      margin: 0 auto;
+      min-height: 100vh;
+      background: #f8fafc;
+      box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.7);
+      position: relative;
+    }
+    .notif-badge { animation: bounce 1s infinite alternate; }
+    @keyframes bounce {
+      from { transform: translateY(0); }
+      to { transform: translateY(-3px); }
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body class="antialiased select-none">
+
+  <div class="app-screen flex flex-col pb-24">
+
+    <!-- Top App Bar (Manager Edition) -->
+    <header class="bg-slate-900 text-white px-4 pt-3 pb-3 sticky top-0 z-40 border-b border-slate-800 shadow-md">
+      <div class="flex justify-between items-center text-[10px] text-slate-400 mb-2">
+        <span id="liveClock" class="font-mono font-semibold">09:41</span>
+        <div class="flex items-center gap-2">
+          <span class="text-[9px] bg-blue-600/30 text-blue-300 px-1.5 py-0.5 rounded font-bold border border-blue-500/40">MANAGER MODE</span>
+          <i data-lucide="wifi" class="w-3.5 h-3.5 text-slate-300"></i>
+          <i data-lucide="battery-charging" class="w-3.5 h-3.5 text-emerald-400"></i>
+        </div>
+      </div>
+
+      <!-- Brand & 5-Language Selector -->
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-500 flex items-center justify-center shadow-lg shadow-blue-500/30">
+            <i data-lucide="clipboard-check" class="w-5 h-5 text-white"></i>
+          </div>
+          <div>
+            <div class="flex items-center gap-1.5">
+              <span class="font-black text-sm tracking-tight">SFS <span class="text-blue-400">Manager</span></span>
+              <span id="roleBadge" class="text-[9px] bg-blue-500/20 text-blue-300 px-1.5 py-0.2 rounded font-bold border border-blue-500/30" data-i18n="badge_mgr">현장관리자</span>
+            </div>
+            <div class="text-[10px] text-slate-400 flex items-center gap-1">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+              <span data-i18n="site_name">늘봄학교(지역아동센터) 신축 현장</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 5-Language Selector (KO / MN / ZH / EN / UZ) -->
+        <div class="flex items-center bg-slate-800 rounded-lg p-0.5 border border-slate-700 text-[10px] font-bold gap-0.5">
+          <button onclick="changeLanguage('ko')" id="lang-ko" class="lang-btn px-1.5 py-1 rounded bg-blue-600 text-white transition">KO</button>
+          <button onclick="changeLanguage('mn')" id="lang-mn" class="lang-btn px-1.5 py-1 rounded text-slate-400 hover:text-white transition">MN</button>
+          <button onclick="changeLanguage('zh')" id="lang-zh" class="lang-btn px-1.5 py-1 rounded text-slate-400 hover:text-white transition">ZH</button>
+          <button onclick="changeLanguage('en')" id="lang-en" class="lang-btn px-1.5 py-1 rounded text-slate-400 hover:text-white transition">EN</button>
+          <button onclick="changeLanguage('uz')" id="lang-uz" class="lang-btn px-1.5 py-1 rounded text-slate-400 hover:text-white transition">UZ</button>
+        </div>
+      </div>
+
+      <!-- Quick Navigation Bar: Switch to Worker App or Notification -->
+      <div class="mt-2.5 pt-2 border-t border-slate-800/80 flex items-center gap-1.5 text-xs">
+        <a href="sfs_assistant.html" class="flex-1 py-1.5 rounded-md font-semibold text-xs flex items-center justify-center gap-1 bg-slate-800 text-slate-300 hover:text-white transition">
+          <i data-lucide="hard-hat" class="w-3.5 h-3.5 text-orange-400"></i>
+          <span data-i18n="role_worker">현장 작업자 앱</span>
+        </a>
+        <div class="flex-1 py-1.5 rounded-md font-bold text-xs flex items-center justify-center gap-1 bg-blue-600 text-white shadow">
+          <i data-lucide="clipboard-check" class="w-3.5 h-3.5"></i>
+          <span data-i18n="role_manager">현장 관리자 / 소장</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- MAIN CONTENT -->
+    <main class="flex-1 p-3.5 space-y-4">
+
+      <!-- 1. Manager Cockpit: Site Environment -->
+      <div class="bg-slate-900 text-white rounded-2xl p-4 shadow-sm border border-slate-700 space-y-3">
+        <div class="flex justify-between items-start">
+          <div>
+            <span class="text-[10px] font-bold text-orange-400 uppercase tracking-wider" data-i18n="m_cockpit_title">현장 소장 일일 통합 관제</span>
+            <h3 class="text-lg font-black text-white mt-0.5" data-i18n="site_name">늘봄학교(지역아동센터) 신축</h3>
+            <div class="text-[11px] text-slate-300" data-i18n="m_director_info">책임기술인: 테무렌 소장 · 공사기간 240일</div>
+          </div>
+          <span class="text-[10px] bg-emerald-500/20 text-emerald-400 border border-emerald-500 px-2 py-0.5 rounded-full font-bold" data-i18n="m_status_normal">정상 가동</span>
+        </div>
+
+        <div class="grid grid-cols-4 gap-2 text-center text-xs">
+          <div class="bg-slate-800 p-2 rounded-xl border border-slate-700">
+            <span class="text-[10px] text-slate-400 block" data-i18n="m_env_temp">현장 기온</span>
+            <b class="text-orange-400 text-sm">18.5 ℃</b>
+          </div>
+          <div class="bg-slate-800 p-2 rounded-xl border border-slate-700">
+            <span class="text-[10px] text-slate-400 block" data-i18n="m_env_rain">강수확률</span>
+            <b class="text-blue-400 text-sm">10%</b>
+          </div>
+          <div class="bg-slate-800 p-2 rounded-xl border border-slate-700">
+            <span class="text-[10px] text-slate-400 block" data-i18n="m_env_dust">미세먼지</span>
+            <b class="text-emerald-400 text-sm">22 (OK)</b>
+          </div>
+          <div class="bg-slate-800 p-2 rounded-xl border border-slate-700">
+            <span class="text-[10px] text-slate-400 block" data-i18n="m_env_safety">안전지수</span>
+            <b class="text-emerald-400 text-sm">92</b>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. Floor-by-Floor Workforce & Task Monitor -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
+        <div class="flex justify-between items-center">
+          <div class="flex items-center gap-1.5">
+            <div class="w-6 h-6 rounded-lg bg-blue-100 text-blue-600 flex items-center justify-center">
+              <i data-lucide="layers" class="w-3.5 h-3.5"></i>
+            </div>
+            <h4 class="font-bold text-slate-900 text-sm" data-i18n="m_floor_title">건물 층별 인력 수 & 작업 수 통합 관제</h4>
+          </div>
+          <span class="text-[10px] text-blue-600 font-bold bg-blue-50 px-2 py-0.5 rounded">B1F~RF</span>
+        </div>
+        <p class="text-[11px] text-slate-500" data-i18n="m_floor_sub">각 층별 배치된 인력 현황과 공정 진행 상태를 확인합니다.</p>
+
+        <div class="flex bg-slate-100 rounded-xl p-1 gap-1 text-xs font-bold text-center">
+          <button onclick="switchFloorView('B1')" id="tabFloorB1" class="floor-tab-btn flex-1 py-1.5 rounded-lg text-slate-500 hover:text-slate-800 transition">B1F</button>
+          <button onclick="switchFloorView('1F')" id="tabFloor1F" class="floor-tab-btn flex-1 py-1.5 rounded-lg text-slate-500 hover:text-slate-800 transition">1F</button>
+          <button onclick="switchFloorView('2F')" id="tabFloor2F" class="floor-tab-btn flex-1 py-1.5 rounded-lg bg-blue-600 text-white shadow transition">2F</button>
+          <button onclick="switchFloorView('3F')" id="tabFloor3F" class="floor-tab-btn flex-1 py-1.5 rounded-lg text-slate-500 hover:text-slate-800 transition">3F</button>
+          <button onclick="switchFloorView('RF')" id="tabFloorRF" class="floor-tab-btn flex-1 py-1.5 rounded-lg text-slate-500 hover:text-slate-800 transition">RF</button>
+        </div>
+
+        <div id="floorDetailCard" class="p-3 bg-blue-50/60 rounded-xl border border-blue-200 text-xs space-y-2">
+          <div class="flex justify-between items-center font-bold text-slate-800">
+            <span id="floorNameDisplay" class="text-blue-900">2F (슬래브 & 야외 DECK)</span>
+            <span id="floorStatusBadge" class="text-[10px] bg-blue-600 text-white px-2 py-0.5 rounded">주시공 공종</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2 text-center">
+            <div class="bg-white p-2 rounded-lg border border-blue-100">
+              <span class="text-[10px] text-slate-400 block" data-i18n="m_floor_workers">투입 인력 수</span>
+              <b id="floorWorkerCount" class="text-blue-700 text-sm">22 명</b>
+            </div>
+            <div class="bg-white p-2 rounded-lg border border-blue-100">
+              <span class="text-[10px] text-slate-400 block" data-i18n="m_floor_tasks">진행 작업 수</span>
+              <b id="floorTaskCount" class="text-orange-600 text-sm">4 개 작업</b>
+            </div>
+          </div>
+          <div class="text-[11px] text-slate-600 space-y-1 pt-1" id="floorZoneDetails">
+            <div>• Zone A (외곽 DECK): 철근 1조 (8명) - 결속 검측 대기</div>
+            <div>• Zone B (중앙 슬래브): 철근 2조 (6명) - 하부근 배근 완료</div>
+            <div>• Zone C (벽체 거푸집): 목수 2조 (8명) - 수직도 99%</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. Worker Registration & Attendance Status -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
+        <div class="flex justify-between items-center">
+          <div class="flex items-center gap-1.5">
+            <div class="w-6 h-6 rounded-lg bg-emerald-100 text-emerald-600 flex items-center justify-center">
+              <i data-lucide="user-check" class="w-3.5 h-3.5"></i>
+            </div>
+            <h4 class="font-bold text-slate-900 text-sm" data-i18n="m_worker_reg_title">근로자 등록 및 출역 현황</h4>
+          </div>
+          <button onclick="openWorkerRegistrationModal()" class="text-[10px] bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-2 py-1 rounded-lg flex items-center gap-1 shadow-xs transition">
+            <i data-lucide="user-plus" class="w-3 h-3"></i>
+            <span data-i18n="m_btn_add_worker">근로자 신규 등록</span>
+          </button>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2 text-center text-xs">
+          <div class="bg-slate-50 p-2 rounded-xl border border-slate-200">
+            <span class="text-[10px] text-slate-500 block" data-i18n="m_total_registered">총 등록 근로자</span>
+            <b id="statTotalWorkers" class="text-slate-900 text-sm">40 명</b>
+          </div>
+          <div class="bg-emerald-50 p-2 rounded-xl border border-emerald-200">
+            <span class="text-[10px] text-emerald-700 block" data-i18n="m_today_attendance">당일 출역 / 결근</span>
+            <b id="statTodayAtt" class="text-emerald-800 text-sm">35 / 5</b>
+          </div>
+          <div class="bg-blue-50 p-2 rounded-xl border border-blue-200">
+            <span class="text-[10px] text-blue-700 block" data-i18n="m_att_rate">출역률</span>
+            <b id="statAttRate" class="text-blue-800 text-sm">87.5%</b>
+          </div>
+        </div>
+
+        <div class="p-2.5 bg-slate-50 rounded-xl border border-slate-200 text-xs space-y-1.5">
+          <span class="font-bold text-slate-700 block" data-i18n="m_nationality_dist">국적별 출역 현황</span>
+          <div class="flex flex-wrap gap-1.5 text-[10px]">
+            <span class="px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 font-medium">VN 12</span>
+            <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-medium">CN 8</span>
+            <span class="px-2 py-0.5 rounded-full bg-orange-100 text-orange-800 font-medium">MN 5</span>
+            <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-medium">UZ 7</span>
+            <span class="px-2 py-0.5 rounded-full bg-slate-200 text-slate-800 font-medium">KR 3</span>
+            <span class="px-2 py-0.5 rounded-full bg-purple-100 text-purple-800 font-medium">+5</span>
+          </div>
+        </div>
+
+        <div class="space-y-1.5 text-xs max-h-40 overflow-y-auto" id="managerWorkerList">
+          <div class="p-2 bg-white rounded-lg border border-slate-200 flex justify-between items-center">
+            <div><b class="text-slate-800">김철근 반장</b> <span class="text-[10px] text-slate-400">철근공 (KR)</span></div>
+            <span class="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded">06:40</span>
+          </div>
+          <div class="p-2 bg-white rounded-lg border border-slate-200 flex justify-between items-center">
+            <div><b class="text-slate-800">바트바타르</b> <span class="text-[10px] text-slate-400">철근공 (MN)</span></div>
+            <span class="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded">06:45</span>
+          </div>
+          <div class="p-2 bg-white rounded-lg border border-slate-200 flex justify-between items-center">
+            <div><b class="text-slate-800">왕웨이</b> <span class="text-[10px] text-slate-400">형틀목수 (CN)</span></div>
+            <span class="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded">06:50</span>
+          </div>
+          <div class="p-2 bg-white rounded-lg border border-slate-200 flex justify-between items-center">
+            <div><b class="text-slate-800">루스탐</b> <span class="text-[10px] text-slate-400">설비배관 (UZ)</span></div>
+            <span class="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded">06:55</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. Task Planner & Push Dispatch -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
+        <div class="flex justify-between items-center">
+          <div class="flex items-center gap-1.5">
+            <div class="w-6 h-6 rounded-lg bg-orange-100 text-orange-600 flex items-center justify-center">
+              <i data-lucide="send" class="w-3.5 h-3.5"></i>
+            </div>
+            <h4 class="font-bold text-slate-900 text-sm" data-i18n="m_dispatch_title">작업 순서 짜기 & 작업자에게 전송</h4>
+          </div>
+          <span class="text-[10px] text-orange-600 font-bold bg-orange-50 px-2 py-0.5 rounded" data-i18n="m_push_badge">Push</span>
+        </div>
+
+        <div class="space-y-2 text-xs">
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="text-[11px] font-bold text-slate-600 block mb-1" data-i18n="m_lbl_trade">배정 공종 및 조</label>
+              <select id="dispatchTrade" class="w-full bg-slate-50 border border-slate-300 rounded-lg p-2 font-medium">
+                <option value="rebar" data-i18n="m_opt_trade_rebar">철근 1조 (14명)</option>
+                <option value="form" data-i18n="m_opt_trade_form">형틀목수 2조 (8명)</option>
+                <option value="mep" data-i18n="m_opt_trade_mep">설비배관 1조 (4명)</option>
+              </select>
+            </div>
+            <div>
+              <label class="text-[11px] font-bold text-slate-600 block mb-1" data-i18n="m_lbl_floor">시공 층 / 위치</label>
+              <select id="dispatchFloor" class="w-full bg-slate-50 border border-slate-300 rounded-lg p-2 font-medium">
+                <option value="2F" data-i18n="m_opt_floor_2f">2F DECK 테라스</option>
+                <option value="2F_core" data-i18n="m_opt_floor_2f_core">2F 슬래브 코어</option>
+                <option value="1F" data-i18n="m_opt_floor_1f">1F 로비 마감</option>
+                <option value="B1" data-i18n="m_opt_floor_b1">B1 설비 배관</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label class="text-[11px] font-bold text-slate-600 block mb-1" data-i18n="m_lbl_task">지시 작업 내용 및 순서</label>
+            <input type="text" id="dispatchTaskName" data-i18n-value="m_val_dispatch_task" oninput="this.dataset.userEdited='1'" class="w-full bg-slate-50 border border-slate-300 rounded-lg p-2 font-medium" value="2층 야외 DECK 테라스 철근 배근 마무리 및 결속선 검측">
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="text-[11px] font-bold text-slate-600 block mb-1" data-i18n="m_lbl_target_qty">목표 물량</label>
+              <input type="text" id="dispatchQty" data-i18n-value="m_val_dispatch_qty" oninput="this.dataset.userEdited='1'" class="w-full bg-slate-50 border border-slate-300 rounded-lg p-2 font-medium" value="9.6 톤 (14:00~17:00)">
+            </div>
+            <div>
+              <label class="text-[11px] font-bold text-slate-600 block mb-1" data-i18n="m_lbl_priority">우선순위</label>
+              <select id="dispatchPriority" class="w-full bg-slate-50 border border-slate-300 rounded-lg p-2 font-medium">
+                <option value="high" data-i18n="m_opt_prio_high">긴급 (High)</option>
+                <option value="normal" selected data-i18n="m_opt_prio_normal">보통 (Normal)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <button onclick="dispatchTaskToWorkers()" class="w-full py-2.5 bg-orange-500 hover:bg-orange-600 text-white font-bold text-xs rounded-xl shadow-md transition flex items-center justify-center gap-1.5">
+          <i data-lucide="send" class="w-3.5 h-3.5"></i>
+          <span data-i18n="m_btn_send_task">작업자 앱으로 작업 지시 즉각 전송 (Push)</span>
+        </button>
+      </div>
+
+      <!-- 5. Crew Real-Time Pace Monitor -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
+        <div class="flex justify-between items-center">
+          <h4 class="font-bold text-slate-900 text-sm flex items-center gap-1.5">
+            <i data-lucide="users" class="w-4 h-4 text-orange-500"></i>
+            <span data-i18n="m_crews_title">작업자 조별 실시간 속도 & 관리</span>
+          </h4>
+          <span class="text-[10px] text-slate-400">Live Sync</span>
+        </div>
+
+        <div class="space-y-2.5 text-xs">
+          <div class="p-2.5 bg-slate-50 rounded-xl border border-slate-200 space-y-1.5">
+            <div class="flex justify-between items-center">
+              <span class="font-bold text-slate-800">철근 1조 (2F 슬래브) - 14명</span>
+              <span class="text-[10px] font-bold text-emerald-600 bg-emerald-100 px-1.5 py-0.2 rounded">+15%</span>
+            </div>
+            <div class="flex justify-between text-[11px] text-slate-500">
+              <span>28.8 / 38.5t (75%)</span>
+              <span>ETA 16:40</span>
+            </div>
+            <div class="w-full bg-slate-200 h-1.5 rounded-full overflow-hidden">
+              <div class="bg-emerald-500 h-1.5 rounded-full" style="width: 75%"></div>
+            </div>
+          </div>
+
+          <div class="p-2.5 bg-slate-50 rounded-xl border border-slate-200 space-y-1.5">
+            <div class="flex justify-between items-center">
+              <span class="font-bold text-slate-800">형틀 2조 (2F 거푸집) - 8명</span>
+              <span class="text-[10px] font-bold text-blue-600 bg-blue-100 px-1.5 py-0.2 rounded">100%</span>
+            </div>
+            <div class="flex justify-between text-[11px] text-slate-500">
+              <span>170 / 200m² (85%)</span>
+              <span>ETA 17:00</span>
+            </div>
+            <div class="w-full bg-slate-200 h-1.5 rounded-full overflow-hidden">
+              <div class="bg-blue-600 h-1.5 rounded-full" style="width: 85%"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 6. Cost & Safety Shield Summary -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
+        <div class="flex justify-between items-center">
+          <h4 class="font-bold text-slate-900 text-sm flex items-center gap-1.5">
+            <i data-lucide="shield" class="w-4 h-4 text-emerald-600"></i>
+            <span data-i18n="m_cost_title">당일 투입 비용 & Shield 안전 요약</span>
+          </h4>
+          <span class="text-[10px] bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded font-bold">Shield OK</span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 text-xs">
+          <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+            <span class="text-[10px] text-slate-500 block" data-i18n="m_labor_cost">당일 노무비</span>
+            <b class="text-slate-900 text-sm">6,825,000 ₩</b>
+            <span class="text-[9px] text-slate-400 block">35 Man-Days</span>
+          </div>
+          <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+            <span class="text-[10px] text-slate-500 block" data-i18n="m_material_cost">당일 자재비</span>
+            <b class="text-slate-900 text-sm">24,480,000 ₩</b>
+            <span class="text-[9px] text-slate-400 block">Rebar 28.8t</span>
+          </div>
+        </div>
+
+        <div class="p-2.5 bg-emerald-50 rounded-xl border border-emerald-200 text-xs text-emerald-900 space-y-1">
+          <div class="font-bold flex items-center justify-between">
+            <span data-i18n="m_ppe_title">🛡️ AI 안전모 & 위험 구역 검측</span>
+            <span class="text-[10px] bg-emerald-200 text-emerald-800 px-1.5 rounded">98%</span>
+          </div>
+          <p class="text-[11px] leading-snug" data-i18n="m_ppe_desc">
+            • 근로자 35명 중 안전모 턱끈 체결 34명 확인 · 크레인 반경 통제 유지 중
+          </p>
+        </div>
+      </div>
+
+      <!-- 6.5. Helmet Detection CCTV Monitoring (CCTV 안전모 착용 실시간 관제) -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3" id="mgrHelmetCctvCard">
+        <div class="flex justify-between items-center">
+          <div class="flex items-center gap-1.5">
+            <div class="w-6 h-6 rounded-lg bg-slate-900 text-orange-400 flex items-center justify-center">
+              <i data-lucide="cctv" class="w-3.5 h-3.5"></i>
+            </div>
+            <h4 class="font-bold text-slate-900 text-sm" data-i18n="cctv_mgr_title">CCTV 안전모 착용 실시간 관제</h4>
+          </div>
+          <span id="mgrCctvLiveBadge" class="text-[10px] bg-emerald-100 text-emerald-800 font-bold px-2 py-0.5 rounded-full" data-i18n="cctv_badge_on">HELMET ON · 정상</span>
+        </div>
+
+        <div class="relative rounded-xl overflow-hidden bg-slate-900 border border-slate-800 h-40">
+          <svg viewBox="0 0 360 160" class="w-full h-full object-cover opacity-90" xmlns="http://www.w3.org/2000/svg">
+            <rect width="360" height="160" fill="#0f172a"/>
+            <rect x="0" y="112" width="360" height="48" fill="#1e293b"/>
+            <line x1="0" y1="112" x2="360" y2="112" stroke="#334155" stroke-width="2"/>
+            <rect x="24" y="26" width="8" height="90" fill="#475569"/>
+            <rect x="328" y="26" width="8" height="90" fill="#475569"/>
+            <line x1="24" y1="45" x2="336" y2="45" stroke="#475569" stroke-width="3"/>
+            <circle cx="180" cy="64" r="16" fill="#cbd5e1"/>
+            <rect x="160" y="82" width="40" height="42" rx="10" fill="#f97316"/>
+            <path id="mgrCctvSvgHelmet" d="M162 60 C162 46 198 46 198 60 Z" fill="#facc15" stroke="#eab308" stroke-width="2"/>
+          </svg>
+          <div class="absolute top-2 left-2 flex items-center gap-1.5 bg-slate-950/80 text-white text-[9px] font-mono px-2 py-0.5 rounded">
+            <span class="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse"></span>
+            <span id="mgrCctvCamLabel">CAM-01 · 2F DECK</span>
+          </div>
+          <div id="mgrCctvTimeTag" class="absolute top-2 right-2 bg-slate-950/80 text-slate-300 text-[9px] font-mono px-2 py-0.5 rounded">LIVE</div>
+          <div id="mgrCctvBbox" class="absolute border-2 border-emerald-400 bg-emerald-500/15 rounded px-1.5 py-0.5 text-[9px] font-bold text-white transition-all" style="top: 22%; left: 38%; width: 112px; height: 96px;">
+            <span id="mgrCctvBboxTag" class="bg-emerald-500 text-white px-1 rounded text-[9px] inline-block">HELMET ON · 98%</span>
+            <div id="mgrCctvWorkerTag" class="text-[9px] text-white mt-0.5 drop-shadow">김철근</div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2 text-center text-xs">
+          <div class="bg-emerald-50 p-2 rounded-xl border border-emerald-200">
+            <span class="text-[10px] text-emerald-700 block" data-i18n="cctv_stat_on">착용 (ON)</span>
+            <b id="mgrCctvOnCount" class="text-emerald-800 text-sm">34</b>
+          </div>
+          <div class="bg-red-50 p-2 rounded-xl border border-red-200">
+            <span class="text-[10px] text-red-700 block" data-i18n="cctv_stat_off">미착용 (OFF)</span>
+            <b id="mgrCctvOffCount" class="text-red-700 text-sm">1</b>
+          </div>
+          <div class="bg-slate-50 p-2 rounded-xl border border-slate-200">
+            <span class="text-[10px] text-slate-500 block" data-i18n="cctv_stat_rate">준수율</span>
+            <b id="mgrCctvRate" class="text-slate-900 text-sm">97.1%</b>
+          </div>
+        </div>
+
+        <div class="space-y-1.5 text-[11px] max-h-32 overflow-y-auto" id="mgrHelmetCctvFeed">
+          <div class="p-2 bg-emerald-50 border border-emerald-200 rounded-lg flex justify-between items-center">
+            <span class="font-semibold text-emerald-900">🟢 [CAM-01] 김철근 · HELMET ON (98%)</span>
+            <span class="text-[9px] text-emerald-700 font-mono">15:30</span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 text-[11px] font-bold">
+          <button type="button" onclick="syncHelmetCctvFromStorage(true)" class="py-2 bg-slate-800 hover:bg-slate-900 text-white rounded-xl transition flex items-center justify-center gap-1">
+            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+            <span data-i18n="cctv_btn_sync">CCTV 수신 동기화</span>
+          </button>
+          <button type="button" onclick="sendHelmetWarningToWorker()" class="py-2 bg-red-600 hover:bg-red-700 text-white rounded-xl transition flex items-center justify-center gap-1">
+            <i data-lucide="megaphone" class="w-3.5 h-3.5"></i>
+            <span data-i18n="cctv_btn_warn">미착용 경고 발송</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 7. AI Daily / Weekly / Monthly Reports -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
+        <div class="flex justify-between items-center">
+          <div class="flex items-center gap-1.5">
+            <div class="w-6 h-6 rounded-lg bg-orange-100 text-orange-600 flex items-center justify-center">
+              <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
+            </div>
+            <h4 class="font-bold text-slate-900 text-sm" data-i18n="m_report_title">AI 일일·주간·월간 공정 보고서</h4>
+          </div>
+          <span class="text-[10px] text-orange-600 font-bold bg-orange-50 px-2 py-0.5 rounded">AI Draft</span>
+        </div>
+
+        <div class="flex bg-slate-100 rounded-xl p-1 gap-1 text-xs font-bold text-center">
+          <button onclick="switchReportTab('daily')" id="tabRepDaily" class="rep-tab-btn flex-1 py-1.5 rounded-lg bg-orange-500 text-white shadow transition" data-i18n="m_rep_tab_daily">일일</button>
+          <button onclick="switchReportTab('weekly')" id="tabRepWeekly" class="rep-tab-btn flex-1 py-1.5 rounded-lg text-slate-500 hover:text-slate-800 transition" data-i18n="m_rep_tab_weekly">주간</button>
+          <button onclick="switchReportTab('monthly')" id="tabRepMonthly" class="rep-tab-btn flex-1 py-1.5 rounded-lg text-slate-500 hover:text-slate-800 transition" data-i18n="m_rep_tab_monthly">월간</button>
+        </div>
+
+        <div class="grid grid-cols-3 bg-slate-100 rounded-xl p-1 gap-1 text-[11px] font-bold text-center">
+          <button type="button" onclick="switchReportFormat('sentence')" id="tabRepModeSentence" class="rep-mode-btn py-1.5 rounded-lg bg-slate-800 text-white shadow transition" data-i18n="m_rep_mode_sentence">문장</button>
+          <button type="button" onclick="switchReportFormat('photo')" id="tabRepModePhoto" class="rep-mode-btn py-1.5 rounded-lg text-slate-500 hover:text-slate-800 transition" data-i18n="m_rep_mode_photo">사진</button>
+          <button type="button" onclick="switchReportFormat('graph')" id="tabRepModeGraph" class="rep-mode-btn py-1.5 rounded-lg text-slate-500 hover:text-slate-800 transition" data-i18n="m_rep_mode_graph">그래프</button>
+        </div>
+
+        <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 text-xs space-y-2">
+          <div class="flex justify-between items-center text-[10px] text-slate-400 border-b border-slate-200 pb-1.5">
+            <span>2026. 11. 25.</span>
+            <span id="repStatusTag" class="text-orange-600 font-bold bg-orange-100 px-1.5 rounded" data-i18n="m_rep_draft">초안 (승인 대기)</span>
+          </div>
+          <p id="reportContentText" class="text-slate-800 text-xs leading-relaxed whitespace-pre-line font-sans"></p>
+          <div id="reportVisualBox" class="hidden space-y-2.5"></div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 text-xs font-bold">
+          <button onclick="approveReport()" class="py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl shadow-xs transition flex items-center justify-center gap-1">
+            <i data-lucide="check-circle" class="w-3.5 h-3.5"></i>
+            <span data-i18n="m_btn_approve_rep">관리자 최종 승인</span>
+          </button>
+          <button onclick="window.print()" class="py-2.5 bg-slate-800 hover:bg-slate-900 text-white rounded-xl shadow-xs transition flex items-center justify-center gap-1">
+            <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+            <span data-i18n="m_btn_print_pdf">PDF 인쇄 / 저장</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 8. Construction Noise Standards & Worker Safety/Health Guide (건설 현장 소음 기준 및 안전보건 가이드) -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3" id="managerSafetyGuideCard">
+        <div class="flex justify-between items-start gap-2">
+          <div class="flex items-center gap-1.5">
+            <div class="w-6 h-6 rounded-lg bg-blue-100 text-blue-600 flex items-center justify-center flex-shrink-0">
+              <i data-lucide="book-open-check" class="w-3.5 h-3.5"></i>
+            </div>
+            <h4 class="font-bold text-slate-900 text-sm leading-tight" data-i18n="sg_title">건설 현장 소음 기준 &amp; 안전보건 가이드</h4>
+          </div>
+          <span class="text-[10px] bg-blue-100 text-blue-800 font-bold px-2 py-0.5 rounded-full flex-shrink-0" data-i18n="sg_badge">표준 가이드</span>
+        </div>
+
+        <div class="grid grid-cols-4 bg-slate-100 rounded-xl p-1 gap-1 text-[10px] font-bold text-center">
+          <button type="button" onclick="switchSafetyGuideTab('mg', 'noise')" id="mgTabNoise" class="mg-tab-btn py-1.5 px-1 rounded-lg bg-blue-600 text-white shadow transition" data-i18n="sg_tab_noise">1. 소음 기준</button>
+          <button type="button" onclick="switchSafetyGuideTab('mg', 'ppe')" id="mgTabPpe" class="mg-tab-btn py-1.5 px-1 rounded-lg text-slate-500 hover:text-slate-800 transition" data-i18n="sg_tab_ppe">2. 보호구(PPE)</button>
+          <button type="button" onclick="switchSafetyGuideTab('mg', 'tasks')" id="mgTabTasks" class="mg-tab-btn py-1.5 px-1 rounded-lg text-slate-500 hover:text-slate-800 transition" data-i18n="sg_tab_tasks">3. 작업 목록</button>
+          <button type="button" onclick="switchSafetyGuideTab('mg', 'extra')" id="mgTabExtra" class="mg-tab-btn py-1.5 px-1 rounded-lg text-slate-500 hover:text-slate-800 transition" data-i18n="sg_tab_extra">4. 절차·비상</button>
+        </div>
+
+        <!-- Pane 1: Noise Standards -->
+        <div id="mgPaneNoise" class="mg-pane space-y-2.5 text-xs">
+          <p class="text-[11px] text-slate-500 leading-snug" data-i18n="sg_noise_intro">소음 수준(dB)이 높아질수록 청력 손상 없이 노출될 수 있는 허용 시간이 급격히 줄어듭니다.</p>
+          <div class="overflow-x-auto border border-slate-200 rounded-xl">
+            <table class="w-full text-left border-collapse text-[10px]">
+              <thead class="bg-slate-100 text-slate-700 font-bold">
+                <tr>
+                  <th class="p-2 border-b border-slate-200 whitespace-nowrap" data-i18n="sg_th_db">소음 수준(dB)</th>
+                  <th class="p-2 border-b border-slate-200 whitespace-nowrap" data-i18n="sg_th_risk">구분/위험도</th>
+                  <th class="p-2 border-b border-slate-200 whitespace-nowrap" data-i18n="sg_th_limit">1일 허용시간</th>
+                  <th class="p-2 border-b border-slate-200" data-i18n="sg_th_action">필수 조치 사항</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100 text-slate-700">
+                <tr class="bg-emerald-50/40">
+                  <td class="p-2 font-bold text-emerald-700 whitespace-nowrap" data-i18n="sg_n1_db">80 dB 미만</td>
+                  <td class="p-2 font-semibold" data-i18n="sg_n1_risk">정상 (낮은 위험)</td>
+                  <td class="p-2 font-bold whitespace-nowrap" data-i18n="sg_n1_limit">8시간 이상</td>
+                  <td class="p-2 leading-snug" data-i18n="sg_n1_act">일반 관리 수준. 청력보호구 의무 착용 대상은 아니나 필요 시 착용 가능.</td>
+                </tr>
+                <tr class="bg-amber-50/40">
+                  <td class="p-2 font-bold text-amber-700 whitespace-nowrap" data-i18n="sg_n2_db">85 dB</td>
+                  <td class="p-2 font-semibold" data-i18n="sg_n2_risk">주의 / 경고 기준</td>
+                  <td class="p-2 font-bold whitespace-nowrap" data-i18n="sg_n2_limit">8시간</td>
+                  <td class="p-2 leading-snug" data-i18n="sg_n2_act">청력보존프로그램 적용 시작. 귀마개 지급 및 착용 권장·관리.</td>
+                </tr>
+                <tr class="bg-orange-50/50">
+                  <td class="p-2 font-bold text-orange-700 whitespace-nowrap" data-i18n="sg_n3_db">90 dB</td>
+                  <td class="p-2 font-semibold" data-i18n="sg_n3_risk">위험 기준 (노출 기준선)</td>
+                  <td class="p-2 font-bold" data-i18n="sg_n3_limit">4시간 (8시간 가중 초과 시 단축)</td>
+                  <td class="p-2 leading-snug" data-i18n="sg_n3_act">청력보호구 필수 착용, 방음벽·방음덮개 설치, 작업 시간 단축.</td>
+                </tr>
+                <tr class="bg-orange-100/40">
+                  <td class="p-2 font-bold text-orange-800 whitespace-nowrap" data-i18n="sg_n4_db">95 dB</td>
+                  <td class="p-2 font-semibold" data-i18n="sg_n4_risk">높은 위험</td>
+                  <td class="p-2 font-bold whitespace-nowrap" data-i18n="sg_n4_limit">2시간</td>
+                  <td class="p-2 leading-snug" data-i18n="sg_n4_act">청력보호구 상시 착용 및 작업자 교대 배치 검토.</td>
+                </tr>
+                <tr class="bg-red-50/50">
+                  <td class="p-2 font-bold text-red-700 whitespace-nowrap" data-i18n="sg_n5_db">100 dB</td>
+                  <td class="p-2 font-semibold" data-i18n="sg_n5_risk">매우 높은 위험</td>
+                  <td class="p-2 font-bold whitespace-nowrap" data-i18n="sg_n5_limit">1시간</td>
+                  <td class="p-2 leading-snug" data-i18n="sg_n5_act">이중 보호구(귀마개 + 귀덮개 동시 착용) 권장·적용.</td>
+                </tr>
+                <tr class="bg-red-100/50">
+                  <td class="p-2 font-bold text-red-800 whitespace-nowrap" data-i18n="sg_n6_db">105 dB</td>
+                  <td class="p-2 font-semibold" data-i18n="sg_n6_risk">심각한 위험</td>
+                  <td class="p-2 font-bold whitespace-nowrap" data-i18n="sg_n6_limit">30분</td>
+                  <td class="p-2 leading-snug" data-i18n="sg_n6_act">위험 구역 접근 제한 및 경고 표지 설치, 이중 보호구 착용.</td>
+                </tr>
+                <tr class="bg-rose-100/80">
+                  <td class="p-2 font-bold text-rose-900 whitespace-nowrap" data-i18n="sg_n7_db">115 dB 이상</td>
+                  <td class="p-2 font-semibold text-rose-900" data-i18n="sg_n7_risk">초고위험 / 충격 소음</td>
+                  <td class="p-2 font-bold text-rose-900 whitespace-nowrap" data-i18n="sg_n7_limit">0분 (제한·통제)</td>
+                  <td class="p-2 leading-snug text-rose-900" data-i18n="sg_n7_act">보호구 미착용 시 단시간 노출도 청력 손상 위험. 원격·차단 조치 및 엄격한 보호구 착용 필요.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="p-2.5 bg-slate-50 border border-slate-200 rounded-xl space-y-1">
+            <div class="font-bold text-slate-800 text-[11px]" data-i18n="sg_equip_title">주요 건설 장비·공구 참고 소음치</div>
+            <ul class="text-[10px] text-slate-600 space-y-0.5 leading-snug">
+              <li data-i18n="sg_eq_1">• 일상 대화: 약 60 dB</li>
+              <li data-i18n="sg_eq_2">• 콘크리트 믹서·소형 장비: 약 85 ~ 90 dB</li>
+              <li data-i18n="sg_eq_3">• 전동드릴·원형톱: 약 90 ~ 100 dB</li>
+              <li data-i18n="sg_eq_4">• 그라인더·절단기: 약 95 ~ 105 dB</li>
+              <li data-i18n="sg_eq_5">• 착암기·브레이커: 약 105 ~ 115 dB</li>
+              <li data-i18n="sg_eq_6">• 항타기·발파 등 고충격 작업: 115 dB 이상</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Pane 2: PPE Detailed Classification -->
+        <div id="mgPanePpe" class="mg-pane hidden space-y-2.5 text-xs">
+          <p class="text-[11px] text-slate-500 leading-snug" data-i18n="sg_ppe_intro">공정과 유해·위험 요인에 맞춰 알맞은 보호구를 지급하고 올바르게 착용했는지 작업 전·중에 점검합니다.</p>
+          <div class="p-2.5 bg-blue-50/70 border border-blue-200 rounded-xl space-y-1">
+            <div class="font-bold text-blue-900 text-[11px]" data-i18n="sg_ppe_cat1">가. 청력 보호구</div>
+            <ul class="text-[10px] text-slate-700 space-y-1 leading-snug">
+              <li data-i18n="sg_ppe_earplug">• 귀마개: 외이도에 삽입하여 소음 감소 (약 20~30 dB 감쇠). 올바른 삽입법 준수 필수.</li>
+              <li data-i18n="sg_ppe_earmuff">• 귀덮개: 귀 전체를 감싸 차음 (약 25~30 dB 감쇠). 안전모 부착형은 현장 이동 시 편리.</li>
+              <li data-i18n="sg_ppe_dual">• 이중 착용: 100 dB 이상 고소음 환경에서 귀마개+귀덮개 동시 착용 (약 35~40 dB 감쇠).</li>
+            </ul>
+          </div>
+          <div class="p-2.5 bg-slate-50 border border-slate-200 rounded-xl space-y-1">
+            <div class="font-bold text-slate-800 text-[11px]" data-i18n="sg_ppe_cat2">나. 기본 및 공정별 보호구</div>
+            <ul class="text-[10px] text-slate-700 space-y-1 leading-snug">
+              <li data-i18n="sg_ppe_head">• 머리 보호(안전모): 낙하·비래물, 추락 및 충돌 보호. 턱끈 체결 필수.</li>
+              <li data-i18n="sg_ppe_foot">• 발 보호(안전화): 낙하물, 못 찔림, 미끄러짐 방지(절연·정전기 방지 등 작업 규격 선택).</li>
+              <li data-i18n="sg_ppe_fall">• 추락 보호(안전대): 높이 2 m 이상 추락 위험 장소 작업 시 구조물·생명줄에 정확히 체결.</li>
+              <li data-i18n="sg_ppe_eye">• 눈·안면 보호: 보안경(측면 보호판), 안면보호구(그라인더·절단), 용접면(용접 작업).</li>
+              <li data-i18n="sg_ppe_resp">• 호흡기 보호: 방진마스크(분진·연마·콘크리트), 방독마스크(유기용제·도장·유해가스).</li>
+              <li data-i18n="sg_ppe_hand">• 손·신체 보호: 내절단 장갑(철근·유리·판재), 내화학·방수 장갑(콘크리트·약품), 절연장갑(전기), 용접용 장갑·앞치마, 고시인성 안전조끼(장비 이동 구역).</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Pane 3: Worker Task Categories -->
+        <div id="mgPaneTasks" class="mg-pane hidden space-y-2 text-xs">
+          <p class="text-[11px] text-slate-500 leading-snug" data-i18n="sg_tasks_intro">문서, 점검표, 위험성평가 또는 시스템의 ‘건설 작업자’ 섹션에 활용하는 대표 공종·작업 분류입니다.</p>
+          <div class="space-y-1.5 text-[10px]">
+            <div class="p-2 bg-slate-50 border border-slate-200 rounded-xl">
+              <div class="font-bold text-slate-800" data-i18n="sg_t1_title">1. 토공사 및 기초 공사</div>
+              <div class="text-slate-600 mt-0.5 leading-snug" data-i18n="sg_t1_desc">터파기·흙막이 설치, 굴착기·장비 유도 및 보조 작업, 기초 철근·거푸집·콘크리트 타설, 배수·양수 및 되메우기</div>
+            </div>
+            <div class="p-2 bg-slate-50 border border-slate-200 rounded-xl">
+              <div class="font-bold text-slate-800" data-i18n="sg_t2_title">2. 골조 및 철골·용접 공사</div>
+              <div class="text-slate-600 mt-0.5 leading-snug" data-i18n="sg_t2_desc">철근 가공·배근·결속, 거푸집·동바리 조립·해체, 콘크리트 타설·다짐·양생, 철골 조립·볼트 체결·용접 및 절단</div>
+            </div>
+            <div class="p-2 bg-slate-50 border border-slate-200 rounded-xl">
+              <div class="font-bold text-slate-800" data-i18n="sg_t3_title">3. 마감 및 건축 공사</div>
+              <div class="text-slate-600 mt-0.5 leading-snug" data-i18n="sg_t3_desc">조적(벽돌·블록), 미장·바닥 몰탈, 타일·석재, 도장·방수 공사, 수장(경량철골·석고보드·천장), 창호·유리 설치</div>
+            </div>
+            <div class="p-2 bg-slate-50 border border-slate-200 rounded-xl">
+              <div class="font-bold text-slate-800" data-i18n="sg_t4_title">4. 설비·전기·소방 공사</div>
+              <div class="text-slate-600 mt-0.5 leading-snug" data-i18n="sg_t4_desc">전기 배관·배선·분전반·조명, 급배수·위생·난방 배관 및 시험, 공조·덕트, 소방 설비 배관·감지기 설치</div>
+            </div>
+            <div class="p-2 bg-slate-50 border border-slate-200 rounded-xl">
+              <div class="font-bold text-slate-800" data-i18n="sg_t5_title">5. 고소·양중·운반 작업</div>
+              <div class="text-slate-600 mt-0.5 leading-snug" data-i18n="sg_t5_desc">비계(시스템·강관) 설치·조립·해체, 고소작업대·달비계, 크레인·지게차 양중기 신호·줄걸이, 자재 상·하차 및 운반</div>
+            </div>
+            <div class="p-2 bg-slate-50 border border-slate-200 rounded-xl">
+              <div class="font-bold text-slate-800" data-i18n="sg_t6_title">6. 공구·장비 취급 및 현장 지원 작업</div>
+              <div class="text-slate-600 mt-0.5 leading-snug" data-i18n="sg_t6_desc">그라인더·전동드릴·절단기·진동기 등 동력 공구 사용, 자재 정리정돈·폐기물 분리·반출, 가설 울타리·안전난간·방호망 설치·유지보수</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Pane 4: Supplemental Items (Info, Procedures, Hazards, Emergency) -->
+        <div id="mgPaneExtra" class="mg-pane hidden space-y-2 text-xs">
+          <p class="text-[11px] text-slate-500 leading-snug" data-i18n="sg_extra_intro">작업 목록과 함께 인력 관리, 안전 절차, 위험 통제를 묶으면 실무 활용도가 높아집니다.</p>
+          <div class="p-2.5 bg-slate-50 border border-slate-200 rounded-xl space-y-1 text-[10px]">
+            <div class="font-bold text-slate-800 text-[11px]" data-i18n="sg_ex1_title">1) 작업자 기본 및 자격 정보</div>
+            <div class="text-slate-700 leading-snug" data-i18n="sg_ex1_info">• 기본 정보: 성명, 생년월일/연락처, 비상연락망, 혈액형, 소속(원청·협력업체·팀/반)</div>
+            <div class="text-slate-700 leading-snug" data-i18n="sg_ex1_qual">• 자격·교육: 담당 공종·투입 일자, 기초안전보건교육 이수, 건강검진(일반·특수), 유해·위험 작업 자격·면허(용접, 크레인·지게차 운전/신호·줄걸이, 고소작업 등)</div>
+          </div>
+          <div class="p-2.5 bg-amber-50/60 border border-amber-200 rounded-xl space-y-1 text-[10px]">
+            <div class="font-bold text-amber-900 text-[11px]" data-i18n="sg_ex2_title">2) 작업 전·중·후 안전 절차</div>
+            <div class="text-slate-700 leading-snug" data-i18n="sg_ex2_pre">• 작업 전: TBM 실시 및 위험요인 공유 / 건강·음주 여부 확인 / 보호구 착용 및 작업허가서 확인</div>
+            <div class="text-slate-700 leading-snug" data-i18n="sg_ex2_dur">• 작업 중: 안전난간·개구부 덮개·방호장치 상태 유지 / 위험구역·장비 작업반경 접근 통제 준수</div>
+            <div class="text-slate-700 leading-snug" data-i18n="sg_ex2_post">• 작업 후: 전동공구·전원 차단 및 공구 회수 / 자재 적재·정리정돈, 잔여 위험요인 인계</div>
+          </div>
+          <div class="p-2.5 bg-red-50/50 border border-red-200 rounded-xl space-y-1 text-[10px]">
+            <div class="font-bold text-red-900 text-[11px]" data-i18n="sg_ex3_title">3) 주요 위험요인 및 예방대책</div>
+            <div class="text-slate-700 leading-snug" data-i18n="sg_ex3_fall">• 추락·낙하: 안전대 체결, 개구부 덮개·안전난간 설치, 자재 낙하 방지망 및 하부 출입 통제</div>
+            <div class="text-slate-700 leading-snug" data-i18n="sg_ex3_crush">• 협착·충돌: 장비 유도자 배치, 회전·구동부 방호덮개 설치, 협착 위험 구간 접근 제한</div>
+            <div class="text-slate-700 leading-snug" data-i18n="sg_ex3_fire">• 감전·화재/질식: 누전차단기(RCD/ELCB)·접지 확인, 화기 작업 소화기 비치 및 가연물 10m 이상 이격, 밀폐공간 산소·유해가스 측정 및 환기</div>
+            <div class="text-slate-700 leading-snug" data-i18n="sg_ex3_env">• 소음·분진·온열/한랭: 소음 초과 시 보호구 지급 및 교대·휴식(95 dB 이상 시 40~50분 작업 후 10~15분 휴식 권장), 습식·집진기 활용, 폭염·한파 휴식 부여</div>
+          </div>
+          <div class="p-2.5 bg-emerald-50 border border-emerald-200 rounded-xl space-y-1 text-[10px]">
+            <div class="font-bold text-emerald-900 text-[11px]" data-i18n="sg_ex4_title">4) 비상대응 정보</div>
+            <div class="text-emerald-800 leading-snug" data-i18n="sg_ex4_desc">• 현장 비상연락망(안전관리자, 현장소장, 응급·소방·의료기관: 119), 응급처치 키트 및 세안·구급 설비 위치, 대피 경로 및 집결지 안내</div>
+          </div>
+        </div>
+      </div>
+
+    </main>
+
+    <!-- Bottom Navigation Bar (Persistent Mobile Tab Bar - Pinned at Bottom) -->
+    <nav id="mobileBottomNav" class="fixed bottom-0 left-0 right-0 bg-slate-950/95 backdrop-blur-md text-slate-400 border-t border-slate-800/90 max-w-[460px] mx-auto px-1 py-1.5 grid grid-cols-6 gap-0.5 items-center z-40 shadow-[0_-8px_24px_rgba(15,23,42,0.4)]">
+      <a href="sfs_assistant.html" id="navWorker" class="flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 rounded-xl hover:bg-slate-800/70 hover:text-white transition">
+        <i data-lucide="hard-hat" class="w-4 h-4"></i>
+        <span class="text-[9.5px] leading-tight whitespace-nowrap tracking-tighter" data-i18n="nav_worker_app">오늘 작업</span>
+      </a>
+
+      <button type="button" onclick="openNotificationModal()" id="navNotif" class="flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 rounded-xl hover:bg-slate-800/70 hover:text-white transition relative">
+        <i data-lucide="bell" class="w-4 h-4"></i>
+        <span class="text-[9.5px] leading-tight whitespace-nowrap tracking-tighter" data-i18n="nav_notif">알림</span>
+        <span id="notifBadge" class="absolute top-1 right-2.5 w-2 h-2 rounded-full bg-red-500 notif-badge"></span>
+      </button>
+
+      <button type="button" onclick="openAiTranslator()" id="navTranslator" class="flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 rounded-xl hover:bg-slate-800/70 hover:text-white transition">
+        <i data-lucide="languages" class="w-4 h-4 text-sky-400"></i>
+        <span class="text-[9.5px] leading-tight whitespace-nowrap tracking-tighter" data-i18n="nav_translator">AI 통역</span>
+      </button>
+
+      <button type="button" onclick="openSfsAiHub()" id="navSfsAi" class="flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 rounded-xl hover:bg-slate-800/70 hover:text-white transition">
+        <i data-lucide="sparkles" class="w-4 h-4 text-amber-400"></i>
+        <span class="text-[9.5px] leading-tight whitespace-nowrap font-semibold tracking-tighter" data-i18n="nav_sfs_ai">SFS AI</span>
+      </button>
+
+      <button type="button" onclick="window.scrollTo({top: 0, behavior: 'smooth'})" id="navManager" class="flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 rounded-xl bg-blue-500/15 text-blue-400 border border-blue-500/30 font-bold transition">
+        <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+        <span class="text-[9.5px] leading-tight whitespace-nowrap tracking-tighter" data-i18n="nav_manage">현장 관리</span>
+      </button>
+
+      <button type="button" onclick="openWebPortal()" id="navWeb" class="flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 rounded-xl hover:bg-slate-800/70 hover:text-white transition">
+        <i data-lucide="monitor" class="w-4 h-4 text-slate-300"></i>
+        <span class="text-[9.5px] leading-tight whitespace-nowrap tracking-tighter" data-i18n="nav_web">웹 대시보드</span>
+      </button>
+    </nav>
+
+    <!-- AI TRANSLATOR & VOICE REPORT MODAL (Pre-Chinese: KO / EN / MN) -->
+    <div id="sfsTrModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
+      <div class="bg-white rounded-t-3xl sm:rounded-3xl max-w-sm w-full p-4 shadow-2xl border border-slate-100 max-h-[88vh] flex flex-col">
+        <div class="flex justify-between items-center pb-2.5 border-b border-slate-100">
+          <div class="flex items-center gap-2">
+            <div class="w-8 h-8 rounded-lg bg-sky-600 text-white flex items-center justify-center">
+              <i data-lucide="languages" class="w-4 h-4"></i>
+            </div>
+            <div>
+              <h4 class="font-bold text-slate-900 text-sm" data-i18n="tr_panel_title">AI 현장 통역 · 음성 보고</h4>
+              <span class="text-[10px] text-slate-400" data-i18n="tr_panel_sub">한국어 · Монгол · English 실시간 지원</span>
+            </div>
+          </div>
+          <button type="button" onclick="closeAiTranslatorModal()" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+        </div>
+        <div class="my-3 space-y-3 overflow-y-auto flex-1 pr-0.5">
+          <div class="p-3 rounded-xl border-2 border-sky-300 bg-sky-50/70 text-xs">
+            <div class="flex items-center justify-between mb-2">
+              <span class="font-bold text-sky-950 text-sm">🌐 AI 현장 통역</span>
+            </div>
+            <div class="flex items-center gap-1.5 mb-2">
+              <select id="sfs_trSrc" class="flex-1 border border-sky-300 rounded-md px-1 py-1 bg-white text-[12px]"><option value="en">English</option><option value="ko">한국어</option><option value="mn">Монгол</option></select>
+              <button type="button" onclick="trSwap()" class="px-2 py-1 rounded-md bg-white border border-sky-300 font-bold" title="언어 바꾸기">⇄</button>
+              <select id="sfs_trTgt" class="flex-1 border border-sky-300 rounded-md px-1 py-1 bg-white text-[12px]"><option value="ko">한국어</option><option value="en">English</option><option value="mn">Монгол</option></select>
+            </div>
+            <div class="flex gap-2">
+              <button type="button" id="sfs_trMic" onclick="trMicToggle()" class="flex-none w-11 h-11 rounded-full bg-sky-600 hover:bg-sky-700 text-white text-lg shadow">🎤</button>
+              <textarea id="sfs_trIn" rows="2" placeholder="🎤 누르고 말하거나 입력하세요. 예) The crane is not working today" class="flex-1 p-2 rounded-lg border border-sky-200 bg-white text-[12px]"></textarea>
+            </div>
+            <button type="button" onclick="trRun()" class="w-full mt-2 py-2 bg-sky-700 hover:bg-sky-800 text-white font-bold rounded-lg">🌐 번역하기</button>
+            <div class="mt-2 p-2 rounded-lg bg-white border border-sky-200 min-h-[40px]">
+              <div id="sfs_trOut" class="text-[13px] font-bold text-slate-900">번역 결과가 여기에 나옵니다</div>
+              <div id="sfs_trSrcInfo" class="text-[10px] text-slate-400 mt-0.5"></div>
+            </div>
+            <div class="grid grid-cols-3 gap-1.5 mt-2">
+              <button type="button" onclick="trSpeak()" class="py-1.5 rounded-md bg-sky-100 text-sky-900 font-bold">🔊 읽어주기</button>
+              <button type="button" onclick="trCopy()" class="py-1.5 rounded-md bg-sky-100 text-sky-900 font-bold">📋 복사</button>
+              <button type="button" onclick="trToReport()" class="py-1.5 rounded-md bg-violet-100 text-violet-900 font-bold">🎙️ 보고서에</button>
+            </div>
+            <div class="mt-2.5 font-bold text-sky-950">⚡ 현장 안전 문장 (오프라인 · 한 번 누르면 번역 + 음성)</div>
+            <div id="sfs_trPhrases" class="flex flex-wrap gap-1.5 mt-1"></div>
+            <div id="sfs_trStatus" class="text-[11px] text-sky-800 font-semibold mt-1.5">대기 중</div>
+          </div>
+
+          <div class="p-3 rounded-xl border-2 border-violet-300 bg-violet-50/70 text-xs">
+            <div class="flex items-center justify-between mb-2">
+              <span class="font-bold text-violet-950 text-sm">🎙️ 음성 현장 보고</span>
+              <select id="sfs_voiceLang" class="text-[11px] border border-violet-300 rounded-md px-1 py-0.5 bg-white">
+                <option value="ko-KR">한국어</option><option value="mn-MN">Монгол</option><option value="en-US">English</option>
+              </select>
+            </div>
+            <div class="flex gap-2">
+              <button type="button" id="sfs_voiceMic" onclick="voiceToggle()" class="flex-none w-12 h-12 rounded-full bg-violet-600 hover:bg-violet-700 text-white text-xl shadow">🎤</button>
+              <textarea id="sfs_voiceText" rows="2" placeholder="🎤 말하거나 입력 후 보고서 저장·전송" class="flex-1 p-2 rounded-lg border border-violet-200 bg-white text-[12px] leading-snug"></textarea>
+            </div>
+            <div class="flex items-center justify-between mt-2 gap-2">
+              <span id="sfs_voiceStatus" class="text-[11px] text-violet-800 font-semibold">대기 중</span>
+              <button type="button" onclick="voiceSave()" class="px-3 py-1.5 bg-violet-700 hover:bg-violet-800 text-white font-bold rounded-lg">📨 보고서 저장·전송</button>
+            </div>
+            <div class="flex items-center justify-between mt-2.5 mb-1">
+              <span class="font-bold text-violet-950">저장된 현장 보고 <span id="sfs_voiceCount" class="text-violet-600">0</span>건</span>
+              <button type="button" onclick="voiceClear()" class="text-[11px] underline text-slate-500">전체 삭제</button>
+            </div>
+            <div id="sfs_voiceList" class="flex flex-col gap-2 max-h-48 overflow-y-auto"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SFS AI QUICK HUB MODAL -->
+    <div id="sfsAiModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
+      <div class="bg-white rounded-t-3xl sm:rounded-3xl max-w-sm w-full p-4 shadow-2xl border border-slate-100 max-h-[88vh] flex flex-col">
+        <div class="flex justify-between items-center pb-2.5 border-b border-slate-100">
+          <div class="flex items-center gap-2">
+            <div class="w-8 h-8 rounded-lg bg-gradient-to-tr from-blue-600 to-indigo-500 text-white flex items-center justify-center">
+              <i data-lucide="sparkles" class="w-4 h-4"></i>
+            </div>
+            <div>
+              <h4 class="font-bold text-slate-900 text-sm" data-i18n="sfs_ai_title">SFS AI 통합 어시스턴트</h4>
+              <span class="text-[10px] text-slate-400" data-i18n="sfs_ai_sub">안전모 비전 · 공정 예측 · 5개 국어 안전 브리핑</span>
+            </div>
+          </div>
+          <button type="button" onclick="closeSfsAiHub()" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+        </div>
+
+        <div class="my-3 space-y-3 overflow-y-auto flex-1 text-xs">
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" onclick="openSafetyMonitorPage()" class="p-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-left transition shadow-sm">
+              <div class="text-xs font-black flex items-center justify-between"><span>🛡️ AI 안전 감시</span><span class="text-orange-400">→</span></div>
+              <div class="text-[10px] text-slate-300 mt-0.5">안전모 · 조끼 · 위험구역</div>
+            </button>
+            <button type="button" onclick="openMgrCctvSection()" class="p-3 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-left transition shadow-sm">
+              <div class="text-xs font-black flex items-center justify-between"><span>📷 안전모 관제</span><span class="text-orange-100">→</span></div>
+              <div class="text-[10px] text-orange-50 mt-0.5">CCTV 안전모 실시간 감시</div>
+            </button>
+            <button type="button" onclick="openMgrReportSection()" class="p-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-left transition shadow-sm">
+              <div class="text-xs font-black flex items-center justify-between"><span>📊 AI 보고서</span><span class="text-blue-100">→</span></div>
+              <div class="text-[10px] text-blue-100 mt-0.5">일일 · 주간 · 월간 보고서</div>
+            </button>
+            <button type="button" onclick="closeSfsAiHub(); openAiTranslator();" class="p-3 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-left transition shadow-sm">
+              <div class="text-xs font-black flex items-center justify-between"><span>🌐 AI 현장 통역</span><span class="text-sky-100">→</span></div>
+              <div class="text-[10px] text-sky-100 mt-0.5">한·몽·영 음성 번역</div>
+            </button>
+          </div>
+
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="font-extrabold text-slate-800" data-i18n="sfs_ai_qa_title">SFS AI 현장 안전·공정 질의</span>
+              <span class="text-[10px] text-violet-600 font-bold">즉시 분석</span>
+            </div>
+            <div class="flex flex-wrap gap-1.5 text-[10px]">
+              <button type="button" onclick="askSfsAi('안전모')" class="px-2.5 py-1 rounded-full bg-white border border-slate-200 hover:border-blue-400 text-slate-700 font-bold">⛑️ 안전모 기준</button>
+              <button type="button" onclick="askSfsAi('소음')" class="px-2.5 py-1 rounded-full bg-white border border-slate-200 hover:border-blue-400 text-slate-700 font-bold">🔊 소음 85dB</button>
+              <button type="button" onclick="askSfsAi('크레인')" class="px-2.5 py-1 rounded-full bg-white border border-slate-200 hover:border-blue-400 text-slate-700 font-bold">🏗️ 크레인 반경</button>
+              <button type="button" onclick="askSfsAi('공정')" class="px-2.5 py-1 rounded-full bg-white border border-slate-200 hover:border-blue-400 text-slate-700 font-bold">📈 금일 공정</button>
+            </div>
+            <div class="flex gap-1.5">
+              <input type="text" id="sfsAiInput" onkeydown="if(event.key==='Enter') askSfsAi()" placeholder="안전수칙, 소음, 공정 등 질문하세요..." class="flex-1 text-xs px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white focus:outline-none focus:border-blue-400">
+              <button type="button" onclick="askSfsAi()" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-bold">질문</button>
+            </div>
+            <div id="sfsAiAnswer" class="p-2.5 rounded-lg bg-white border border-slate-200 text-[11px] text-slate-700 leading-relaxed">
+              🤖 SFS AI가 현재 현장 데이터(2층 슬래브 철근 75%, 안전지수 92점)를 기준으로 즉시 답변합니다.
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- NOTIFICATION MODAL -->
+    <div id="notifModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-end sm:items-center justify-center p-0 sm:p-4" style="display: none;">
+      <div class="bg-white rounded-t-3xl sm:rounded-3xl max-w-sm w-full p-5 shadow-2xl border border-slate-100 max-h-[85vh] flex flex-col">
+        <div class="flex justify-between items-center pb-3 border-b border-slate-100">
+          <div class="flex items-center gap-2">
+            <div class="w-8 h-8 rounded-lg bg-blue-600 text-white flex items-center justify-center">
+              <i data-lucide="bell" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <h4 class="font-bold text-slate-900 text-sm" data-i18n="notif_modal_title">실시간 작업 & 안전 알림</h4>
+              <span class="text-[10px] text-slate-400">SFS Manager Push Center</span>
+            </div>
+          </div>
+          <button onclick="closeNotificationModal()" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+        </div>
+
+        <div class="my-3 space-y-2.5 overflow-y-auto flex-1 text-xs" id="notificationList">
+          <div class="p-3 bg-blue-50 border border-blue-200 rounded-xl space-y-1" id="notifItem1">
+            <div class="flex justify-between items-center">
+              <span class="font-bold text-blue-900">✓ 작업 확인 요청</span>
+              <span class="text-[10px] text-blue-600 font-mono">11:32</span>
+            </div>
+            <p class="text-[11px] text-blue-800">[철근 1조] 2층 슬래브 하부 철근 배근 완료! 소장님 확인 요청.</p>
+            <div class="pt-1 flex gap-2">
+              <button onclick="confirmTaskByManager('notifItem1')" class="px-2.5 py-1 bg-blue-600 text-white rounded text-[10px] font-bold">확인/승인</button>
+            </div>
+          </div>
+
+          <div class="p-3 bg-red-50 border border-red-200 rounded-xl space-y-1">
+            <div class="flex justify-between items-center">
+              <span class="font-bold text-red-900">⚠️ AI 안전 감지 알림</span>
+              <span class="text-[10px] text-red-600 font-mono">10:14</span>
+            </div>
+            <p class="text-[11px] text-red-800">2층 외곽 DECK 구역 안전고리 미체결 1명 감지. 조치 요망.</p>
+          </div>
+        </div>
+
+        <button onclick="clearAllNotifications()" class="w-full py-2 bg-slate-100 hover:bg-slate-200 text-slate-600 font-medium text-xs rounded-xl transition">
+          모든 알림 읽음 처리
+        </button>
+      </div>
+    </div>
+
+    <!-- WORKER REGISTRATION MODAL -->
+    <div id="workerRegModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4" style="display: none;">
+      <div class="bg-white rounded-3xl max-w-sm w-full p-5 shadow-2xl border border-slate-100">
+        <div class="flex justify-between items-center pb-2 border-b border-slate-100">
+          <div class="flex items-center gap-2 text-emerald-600">
+            <i data-lucide="user-plus" class="w-5 h-5"></i>
+            <h4 class="font-bold text-slate-900 text-sm" data-i18n="m_btn_add_worker">근로자 신규 등록</h4>
+          </div>
+          <button onclick="closeWorkerRegistrationModal()" class="text-slate-400"><i data-lucide="x" class="w-5 h-5"></i></button>
+        </div>
+
+        <div class="my-3 space-y-2.5 text-xs">
+          <div>
+            <label class="font-bold text-slate-700 block mb-1">성명 / Name</label>
+            <input type="text" id="newWorkerName" placeholder="예: 바트 / 루스탐 / 김철수" class="w-full bg-slate-50 border border-slate-300 rounded-lg p-2 font-medium">
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="font-bold text-slate-700 block mb-1">직종 / Trade</label>
+              <select id="newWorkerTrade" class="w-full bg-slate-50 border border-slate-300 rounded-lg p-2 font-medium">
+                <option value="철근공">철근공</option>
+                <option value="형틀목수">형틀목수</option>
+                <option value="콘크리트공">콘크리트공</option>
+                <option value="설비배관">설비배관</option>
+                <option value="일반작업">일반작업</option>
+              </select>
+            </div>
+            <div>
+              <label class="font-bold text-slate-700 block mb-1">국적 / Nationality</label>
+              <select id="newWorkerNat" class="w-full bg-slate-50 border border-slate-300 rounded-lg p-2 font-medium">
+                <option value="VN">베트남</option>
+                <option value="CN">중국</option>
+                <option value="MN">몽골</option>
+                <option value="UZ">우즈베키스탄</option>
+                <option value="KR">한국</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex gap-2">
+          <button onclick="registerNewWorker()" class="flex-1 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow transition">
+            등록 완료
+          </button>
+          <button onclick="closeWorkerRegistrationModal()" class="px-4 py-2.5 bg-slate-100 text-slate-600 text-xs rounded-xl font-medium">
+            취소
+          </button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    const managerTranslations = {
+      ko: {
+        badge_mgr: "현장관리자",
+        site_name: "늘봄학교(지역아동센터) 신축 현장",
+        role_worker: "현장 작업자 앱",
+        role_manager: "현장 관리자 / 소장",
+        m_cockpit_title: "현장 소장 일일 통합 관제",
+        m_director_info: "책임기술인: 테무렌 소장 · 공사기간 240일",
+        m_status_normal: "정상 가동",
+        m_env_temp: "현장 기온",
+        m_env_rain: "강수확률",
+        m_env_dust: "미세먼지",
+        m_env_safety: "안전지수",
+        m_floor_title: "건물 층별 인력 수 & 작업 수 통합 관제",
+        m_floor_sub: "각 층별 배치된 인력 현황과 공정 진행 상태를 확인합니다.",
+        m_floor_workers: "투입 인력 수",
+        m_floor_tasks: "진행 작업 수",
+        m_worker_reg_title: "근로자 등록 및 출역 현황",
+        m_btn_add_worker: "근로자 신규 등록",
+        m_total_registered: "총 등록 근로자",
+        m_today_attendance: "당일 출역 / 결근",
+        m_att_rate: "출역률",
+        m_nationality_dist: "국적별 출역 현황",
+        m_dispatch_title: "작업 순서 짜기 & 작업자에게 전송",
+        m_lbl_trade: "배정 공종 및 조",
+        m_lbl_floor: "시공 층 / 위치",
+        m_lbl_task: "지시 작업 내용 및 순서",
+        m_lbl_target_qty: "목표 물량",
+        m_lbl_priority: "우선순위",
+        m_btn_send_task: "작업자 앱으로 작업 지시 즉각 전송 (Push)",
+        m_crews_title: "작업자 조별 실시간 속도 & 관리",
+        m_cost_title: "당일 투입 비용 & Shield 안전 요약",
+        m_labor_cost: "당일 노무비",
+        m_material_cost: "당일 자재비",
+        m_ppe_title: "🛡️ AI 안전모 & 위험 구역 검측",
+        m_ppe_desc: "• 근로자 35명 중 안전모 턱끈 체결 34명 확인 · 크레인 반경 통제 유지 중",
+        m_report_title: "AI 일일·주간·월간 공정 보고서",
+        m_rep_tab_daily: "일일",
+        m_rep_tab_weekly: "주간",
+        m_rep_tab_monthly: "월간",
+        m_rep_draft: "초안 (승인 대기)",
+        m_btn_approve_rep: "관리자 최종 승인",
+        m_btn_print_pdf: "PDF 인쇄 / 저장",
+        nav_worker_app: "오늘 작업",
+        nav_notif: "알림",
+        nav_translator: "AI 통역",
+        nav_sfs_ai: "SFS AI",
+        nav_manage: "현장 관리",
+        nav_web: "웹 대시보드",
+        tr_panel_title: "AI 현장 통역 · 음성 보고",
+        tr_panel_sub: "한국어 · Монгол · English 실시간 지원",
+        sfs_ai_title: "SFS AI 통합 어시스턴트",
+        sfs_ai_sub: "안전모 비전 · 공정 예측 · 5개 국어 안전 브리핑",
+        sfs_ai_qa_title: "SFS AI 현장 안전·공정 질의",
+        notif_modal_title: "실시간 작업 & 안전 알림"
+      },
+      mn: {
+        badge_mgr: "Инженер",
+        site_name: "Ныльбум хүүхдийн төвийн барилга",
+        role_worker: "Ажилтны апп",
+        role_manager: "Инженер / Төслийн удирдагч",
+        m_cockpit_title: "Төслийн ерөнхий инженерийн хяналтын самбар",
+        m_director_info: "Ерөнхий инженер: Тэмүүлэн · 240 хоног",
+        m_status_normal: "Хэвийн",
+        m_env_temp: "Температур",
+        m_env_rain: "Бороо",
+        m_env_dust: "Тоосжилт",
+        m_env_safety: "Аюулгүй байдал",
+        m_floor_title: "Давхар бүрийн ажиллах хүч & Ажлын хяналт",
+        m_floor_sub: "Давхар бүрт хуваарилагдсан ажилчид болон төлөвлөгөөг хянана.",
+        m_floor_workers: "Ажилчдын тоо",
+        m_floor_tasks: "Ажлын тоо",
+        m_worker_reg_title: "Ажилтан бүртгэл & Ирцийн байдал",
+        m_btn_add_worker: "Шинэ ажилтан нэмэх",
+        m_total_registered: "Нийт ажилтан",
+        m_today_attendance: "Ирсэн / Чөлөөтэй",
+        m_att_rate: "Ирцийн хувь",
+        m_nationality_dist: "Улс орноорх бүрэлдэхүүн",
+        m_dispatch_title: "Ажлын даалгавар төлөвлөх & Илгээх",
+        m_lbl_trade: "Бригад / Мэргэжил",
+        m_lbl_floor: "Давхар / Байршил",
+        m_lbl_task: "Ажлын даалгавар, дэс дараалал",
+        m_lbl_target_qty: "Зорилтот хэмжээ",
+        m_lbl_priority: "Ач холбогдол",
+        m_btn_send_task: "Ажилтны апп руу шууд илгээх (Push)",
+        m_crews_title: "Бригадуудын бодит ажлын хурд & Хяналт",
+        m_cost_title: "Өдрийн зардал & Аюулгүй байдлын хураангуй",
+        m_labor_cost: "Цалингийн зардал",
+        m_material_cost: "Материалын зардал",
+        m_ppe_title: "🛡️ AI Каск & Аюулгүй байдлын хяналт",
+        m_ppe_desc: "• 35 ажилтнаас 34 нь каск оосортой · Краны бүс хэвийн",
+        m_report_title: "AI Өдөр, 7 хоног, Сарын тайлан",
+        m_rep_tab_daily: "Өдөр",
+        m_rep_tab_weekly: "7 хоног",
+        m_rep_tab_monthly: "Сар",
+        m_rep_draft: "Ноорог (Хүлээгдэж буй)",
+        m_btn_approve_rep: "Инженер батлах",
+        m_btn_print_pdf: "PDF хэвлэх",
+        nav_worker_app: "Өнөөдрийн ажил",
+        nav_notif: "Мэдэгдэл",
+        nav_translator: "AI орчуулга",
+        nav_sfs_ai: "SFS AI",
+        nav_manage: "Талбайн хяналт",
+        nav_web: "Веб самбар",
+        tr_panel_title: "AI талбайн орчуулга · Дуут тайлан",
+        tr_panel_sub: "Солонгос · Монгол · Англи дэмжлэг",
+        sfs_ai_title: "SFS AI нэгдсэн туслах",
+        sfs_ai_sub: "Каск хяналт · Явцын таамаг · 5 хэлний аюулгүй байдал",
+        sfs_ai_qa_title: "SFS AI аюулгүй байдлын асуулт",
+        notif_modal_title: "Шуурхай ажил & Аюулгүйн мэдэгдэл"
+      },
+      zh: {
+        badge_mgr: "现场管理员",
+        site_name: "儿童中心新建项目现场",
+        role_worker: "工人端App",
+        role_manager: "现场施工员 / 项目经理",
+        m_cockpit_title: "项目经理今日综合指挥中心",
+        m_director_info: "项目总工: 特木伦 · 工期 240天",
+        m_status_normal: "正常运行",
+        m_env_temp: "现场气温",
+        m_env_rain: "降雨概率",
+        m_env_dust: "颗粒物",
+        m_env_safety: "安全指数",
+        m_floor_title: "建筑各楼层劳动力与施工任务监控",
+        m_floor_sub: "查看各楼层人员排布与各流水段工序执行状况。",
+        m_floor_workers: "投入人数",
+        m_floor_tasks: "进行任务数",
+        m_worker_reg_title: "工人实名制登记与出勤看板",
+        m_btn_add_worker: "新增工人登记",
+        m_total_registered: "在册总人数",
+        m_today_attendance: "出勤 / 缺勤",
+        m_att_rate: "出勤率",
+        m_nationality_dist: "各国籍工人分布",
+        m_dispatch_title: "编制工序计划并下发至工人",
+        m_lbl_trade: "分配班组",
+        m_lbl_floor: "施工楼层",
+        m_lbl_task: "作业内容与工序",
+        m_lbl_target_qty: "目标工程量",
+        m_lbl_priority: "优先级",
+        m_btn_send_task: "立即推送任务至作业人员App",
+        m_crews_title: "各班组实时施工速度与管控",
+        m_cost_title: "今日投入成本与安全合规汇总",
+        m_labor_cost: "今日人工成本",
+        m_material_cost: "今日主材消耗",
+        m_ppe_title: "🛡️ AI 安全帽与危险区域检测",
+        m_ppe_desc: "• 35名工人中34名规范佩戴安全帽 · 塔吊回转区管控正常",
+        m_report_title: "AI 日志 / 周报 / 月度报告",
+        m_rep_tab_daily: "日报",
+        m_rep_tab_weekly: "周报",
+        m_rep_tab_monthly: "月报",
+        m_rep_draft: "草稿 (待审批)",
+        m_btn_approve_rep: "项目经理批准",
+        m_btn_print_pdf: "导出 PDF",
+        nav_worker_app: "今日任务",
+        nav_notif: "通知",
+        nav_translator: "AI翻译",
+        nav_sfs_ai: "SFS AI",
+        nav_manage: "现场管理",
+        nav_web: "Web看板",
+        tr_panel_title: "AI 现场翻译 · 语音现场报告",
+        tr_panel_sub: "实时支持 韩语 · 蒙古语 · 英语",
+        sfs_ai_title: "SFS AI 综合智能助手",
+        sfs_ai_sub: "安全帽视觉 · 进度预测 · 多语言安全指引",
+        sfs_ai_qa_title: "SFS AI 现场安全与进度问答",
+        notif_modal_title: "实时施工与安全通知"
+      },
+      en: {
+        badge_mgr: "Manager",
+        site_name: "Neulbom Childcare Center Site",
+        role_worker: "Worker App",
+        role_manager: "Field Manager / Director",
+        m_cockpit_title: "Site Director Integrated Daily Cockpit",
+        m_director_info: "Lead Engineer: Temuulen · 240 Days",
+        m_status_normal: "Active",
+        m_env_temp: "Temp",
+        m_env_rain: "Rain",
+        m_env_dust: "Dust",
+        m_env_safety: "Safety",
+        m_floor_title: "Floor-by-Floor Workforce & Task Monitor",
+        m_floor_sub: "Inspect staffing and active tasks across B1F–RF.",
+        m_floor_workers: "Assigned Workers",
+        m_floor_tasks: "Active Tasks",
+        m_worker_reg_title: "Worker Registration & Attendance",
+        m_btn_add_worker: "Register Worker",
+        m_total_registered: "Registered",
+        m_today_attendance: "Present / Absent",
+        m_att_rate: "Attendance",
+        m_nationality_dist: "Nationality Distribution",
+        m_dispatch_title: "Dispatch Sequence & Push to Workers",
+        m_lbl_trade: "Trade / Crew",
+        m_lbl_floor: "Floor / Zone",
+        m_lbl_task: "Work Instructions & Sequence",
+        m_lbl_target_qty: "Target Qty",
+        m_lbl_priority: "Priority",
+        m_btn_send_task: "Push Tasks to Worker App",
+        m_crews_title: "Real-Time Crew Pacing & Supervision",
+        m_cost_title: "Daily Cost & Shield Safety Overview",
+        m_labor_cost: "Labor Cost",
+        m_material_cost: "Material Cost",
+        m_ppe_title: "🛡️ AI Hardhat & Hazard Detection",
+        m_ppe_desc: "• 34/35 workers PPE compliant · Crane radius perimeter secure",
+        m_report_title: "AI Daily / Weekly / Monthly Reports",
+        m_rep_tab_daily: "Daily",
+        m_rep_tab_weekly: "Weekly",
+        m_rep_tab_monthly: "Monthly",
+        m_rep_draft: "Draft (Pending)",
+        m_btn_approve_rep: "Manager Approve",
+        m_btn_print_pdf: "Print / PDF",
+        nav_worker_app: "My Tasks",
+        nav_notif: "Alerts",
+        nav_translator: "AI Translate",
+        nav_sfs_ai: "SFS AI",
+        nav_manage: "Site Control",
+        nav_web: "Web Portal",
+        tr_panel_title: "AI Translator & Voice Report",
+        tr_panel_sub: "KO · MN · EN real-time field support",
+        sfs_ai_title: "SFS AI Unified Assistant",
+        sfs_ai_sub: "Helmet Vision · Schedule AI · Safety Briefing",
+        sfs_ai_qa_title: "SFS AI Safety & Site Q&A",
+        notif_modal_title: "Real-Time Work & Safety Alerts"
+      },
+      uz: {
+        badge_mgr: "Prorab",
+        site_name: "Bolalar markazi yangi qurilish obyekti",
+        role_worker: "Ishchi ilovasi",
+        role_manager: "Prorab / Loyiha boshlig'i",
+        m_cockpit_title: "Prorabning kunlik yagona boshqaruv paneli",
+        m_director_info: "Bosh muhandis: Temuulen · 240 kun",
+        m_status_normal: "Faol",
+        m_env_temp: "Harorat",
+        m_env_rain: "Yomg'ir",
+        m_env_dust: "Chang",
+        m_env_safety: "Xavfsizlik",
+        m_floor_title: "Qavatlar bo'yicha ishchilar va topshiriqlar",
+        m_floor_sub: "B1F dan RF gacha bo'lgan qavatlardagi ishchilarni tekshiring.",
+        m_floor_workers: "Ishchilar soni",
+        m_floor_tasks: "Vazifalar soni",
+        m_worker_reg_title: "Ishchilarni ro'yxatga olish va davomat",
+        m_btn_add_worker: "Yangi ishchi qo'shish",
+        m_total_registered: "Jami ro'yxatda",
+        m_today_attendance: "Kelgan / Yo'q",
+        m_att_rate: "Davomat",
+        m_nationality_dist: "Millatlar bo'yicha tarkib",
+        m_dispatch_title: "Ish tartibini tuzish va ishchilarga yuborish",
+        m_lbl_trade: "Brigada",
+        m_lbl_floor: "Qavat / Joy",
+        m_lbl_task: "Ish mazmuni va ketma-ketligi",
+        m_lbl_target_qty: "Rejadagi hajm",
+        m_lbl_priority: "Muhimlik",
+        m_btn_send_task: "Ishchilarga yuborish (Push)",
+        m_crews_title: "Brigadalarning real vaqtdagi tezligi",
+        m_cost_title: "Kunlik xarajat va Shield xavfsizlik",
+        m_labor_cost: "Kunlik ish haqi",
+        m_material_cost: "Material sarfi",
+        m_ppe_title: "🛡️ AI Kaska va xavf nazorati",
+        m_ppe_desc: "• 35 ishchidan 34 tasi kaskada · Kran hududi xavfsiz",
+        m_report_title: "AI Kunlik / Haftalik / Oylik hisobot",
+        m_rep_tab_daily: "Kunlik",
+        m_rep_tab_weekly: "Haftalik",
+        m_rep_tab_monthly: "Oylik",
+        m_rep_draft: "Qoralama (Kutilmoqda)",
+        m_btn_approve_rep: "Prorab tasdiqlashi",
+        m_btn_print_pdf: "PDF yuklash",
+        nav_worker_app: "Mening vazifam",
+        nav_notif: "Xabarlar",
+        nav_translator: "AI Tarjima",
+        nav_sfs_ai: "SFS AI",
+        nav_manage: "Boshqaruv",
+        nav_web: "Web panel",
+        tr_panel_title: "AI Tarjimon · Ovozli hisobot",
+        tr_panel_sub: "KO · MN · EN real vaqtda qo'llab-quvvatlash",
+        sfs_ai_title: "SFS AI Yordamchisi",
+        sfs_ai_sub: "Kaska AI · Jadval tahlili · Xavfsizlik yo'riqnomasi",
+        sfs_ai_qa_title: "SFS AI Xavfsizlik Savol-Javob",
+        notif_modal_title: "Real vaqtdagi xabarlar"
+      }
+    };
+
+    let currentLang = 'ko';
+    let currentReportType = 'daily';
+
+    function changeLanguage(lang) {
+      if (!managerTranslations[lang]) return;
+      currentLang = lang;
+      document.querySelectorAll('.lang-btn').forEach(btn => {
+        btn.classList.remove('bg-blue-600', 'text-white');
+        btn.classList.add('text-slate-400');
+      });
+      const activeBtn = document.getElementById(`lang-${lang}`);
+      if (activeBtn) {
+        activeBtn.classList.add('bg-blue-600', 'text-white');
+        activeBtn.classList.remove('text-slate-400');
+      }
+
+      const dict = managerTranslations[lang];
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        if (dict[key]) el.innerText = dict[key];
+      });
+    }
+
+    function updateClock() {
+      const now = new Date();
+      const h = String(now.getHours()).padStart(2, '0');
+      const m = String(now.getMinutes()).padStart(2, '0');
+      const el = document.getElementById('liveClock');
+      if (el) el.innerText = `${h}:${m}`;
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+
+    const floorDatabase = {
+      'B1': { name: 'B1F (지하 주차 및 설비)', status: '진척 90%', workers: '6 명', tasks: '2 개 작업', zones: ['• Zone A (기계실): 설비 1조 (4명) - 배관 시험 완료', '• Zone B (전기실): 설비 2조 (2명) - 트레이 포설 85%'] },
+      '1F': { name: '1F (1층 로비 및 마감)', status: '진척 82%', workers: '7 명', tasks: '2 개 작업', zones: ['• Zone A (로비): 조적 1조 (4명) - 조적 완료', '• Zone B (화장실): 방수 1조 (3명) - 도막방수 2차'] },
+      '2F': { name: '2F (슬래브 & 야외 DECK)', status: '주시공 공종', workers: '22 명', tasks: '4 개 작업', zones: ['• Zone A (외곽 DECK): 철근 1조 (8명) - 결속 검측 대기', '• Zone B (중앙 슬래브): 철근 2조 (6명) - 하부근 완료', '• Zone C (벽체 거푸집): 목수 2조 (8명) - 수직도 99%'] },
+      '3F': { name: '3F (기둥 및 거푸집)', status: '준비 30%', workers: '0 명', tasks: '1 개 작업', zones: ['• Zone A: 먹매김 완료 (오차 0.00mm)', '• Zone B: 철근 양중 위치 지정 완료'] },
+      'RF': { name: 'RF (옥상 방수)', status: '대기', workers: '0 명', tasks: '0 개 작업', zones: ['• WBS 공정 연동 대기중'] }
+    };
+
+    function switchFloorView(floorKey) {
+      document.querySelectorAll('.floor-tab-btn').forEach(btn => {
+        btn.classList.remove('bg-blue-600', 'text-white', 'shadow');
+        btn.classList.add('text-slate-500');
+      });
+      const activeBtn = document.getElementById(`tabFloor${floorKey}`);
+      if (activeBtn) {
+        activeBtn.classList.add('bg-blue-600', 'text-white', 'shadow');
+        activeBtn.classList.remove('text-slate-500');
+      }
+      const data = floorDatabase[floorKey];
+      if (data) {
+        document.getElementById('floorNameDisplay').innerText = data.name;
+        document.getElementById('floorStatusBadge').innerText = data.status;
+        document.getElementById('floorWorkerCount').innerText = data.workers;
+        document.getElementById('floorTaskCount').innerText = data.tasks;
+        document.getElementById('floorZoneDetails').innerHTML = data.zones.map(z => `<div>${z}</div>`).join('');
+      }
+    }
+
+    function openWorkerRegistrationModal() {
+      const m = document.getElementById('workerRegModal');
+      m.classList.remove('hidden');
+      m.style.display = 'flex';
+    }
+    function closeWorkerRegistrationModal() {
+      const m = document.getElementById('workerRegModal');
+      m.classList.add('hidden');
+      m.style.display = 'none';
+    }
+    function registerNewWorker() {
+      const name = document.getElementById('newWorkerName').value.trim();
+      const trade = document.getElementById('newWorkerTrade').value;
+      const nat = document.getElementById('newWorkerNat').value;
+      if (!name) { alert('성명을 입력하세요.'); return; }
+
+      const list = document.getElementById('managerWorkerList');
+      const div = document.createElement('div');
+      div.className = "p-2 bg-emerald-50/70 rounded-lg border border-emerald-200 flex justify-between items-center";
+      div.innerHTML = `<div><b class="text-slate-800">${name}</b> <span class="text-[10px] text-slate-500">${trade} (${nat})</span></div><span class="text-[10px] font-bold text-emerald-700 bg-emerald-100 px-1.5 py-0.5 rounded">New</span>`;
+      list.prepend(div);
+
+      const totalEl = document.getElementById('statTotalWorkers');
+      const cur = parseInt(totalEl.innerText) || 40;
+      totalEl.innerText = `${cur + 1} 명`;
+
+      closeWorkerRegistrationModal();
+      showToast(`✓ [${name}] 등록 완료`);
+      addNewNotification("👷 [근로자 등록]", `${name} (${trade}, ${nat})`);
+    }
+
+    function dispatchTaskToWorkers() {
+      const taskName = document.getElementById('dispatchTaskName').value;
+      const floor = document.getElementById('dispatchFloor').value;
+      const qty = document.getElementById('dispatchQty').value;
+      try {
+        const pending = JSON.parse(localStorage.getItem('sfs_dispatched_tasks') || '[]');
+        pending.push({ taskName, floor, qty, ts: Date.now() });
+        localStorage.setItem('sfs_dispatched_tasks', JSON.stringify(pending));
+      } catch (e) {}
+
+      showToast(currentLang === 'uz' ? "🚀 Ishchilarga yuborildi!" : (currentLang === 'mn' ? "🚀 Ажилтан руу илгээгдлээ!" : (currentLang === 'zh' ? "🚀 已推送至工人端！" : (currentLang === 'en' ? "🚀 Pushed to Worker App!" : "🚀 작업자 앱으로 작업 지시 전송 완료!"))));
+      addNewNotification("📋 [작업 지시 발송]", `[${floor}] ${taskName} (${qty})`);
+    }
+
+    const reportTexts = {
+      daily: `[Site Flow Shield 일일 감리 보고서]
+• 현장명: 늘봄학교(지역아동센터) 신축 현장
+• 출역 현황: 등록 40명 중 35명 출역 (87.5%)
+• 금일 공정: 2층 슬래브 철근 38.5t 중 28.8t 완료 (75%)
+• 작업 속도: AI Vision 판정 +15% 초과 달성
+• 당일 비용: 노무비 682.5만원 / 자재비 2,448만원
+• 익일 이월: 잔여 9.6톤 명일 07:00~11:00 정상 완료 승인`,
+      weekly: `[Site Flow Shield 주간 공정 진척 보고서]
+• 주간 누적 공수: 175 인·일 (계획 대비 99.2%)
+• 핵심 공정: 2층 바닥 슬래브 배근 & 설비 슬리브 100% 완료
+• 크리티컬 패스(CPM): 여유 공기 +1.5일 확보
+• 무재해 현황: 84일 연속 무재해 (Shield A등급)`,
+      monthly: `[Site Flow Shield 월간 총괄 보고서]
+• 누적 투입 공수: 720 인·일 (노무비 누계 1억 4,040만원)
+• 누적 자재: 철근 142t, 레미콘 820m³, 거푸집 1,650m²
+• 전체 공정률: 계획 42.0% 대비 실적 43.5% (+1.5% 초과)`
+    };
+
+    function switchReportTab(type) {
+      currentReportType = type;
+      document.querySelectorAll('.rep-tab-btn').forEach(btn => {
+        btn.classList.remove('bg-orange-500', 'text-white', 'shadow');
+        btn.classList.add('text-slate-500');
+      });
+      const activeBtn = document.getElementById(`tabRep${type.charAt(0).toUpperCase() + type.slice(1)}`);
+      if (activeBtn) {
+        activeBtn.classList.add('bg-orange-500', 'text-white', 'shadow');
+        activeBtn.classList.remove('text-slate-500');
+      }
+      document.getElementById('reportContentText').innerText = reportTexts[type] || reportTexts.daily;
+    }
+
+    function approveReport() {
+      const tag = document.getElementById('repStatusTag');
+      if (tag) {
+        tag.innerText = "승인 완료 (테무렌 소장)";
+        tag.className = "text-emerald-700 font-bold bg-emerald-100 px-1.5 rounded";
+      }
+      showToast("✓ 보고서가 정식 승인되었습니다.");
+    }
+
+    function openNotificationModal() {
+      const m = document.getElementById('notifModal');
+      m.classList.remove('hidden');
+      m.style.display = 'flex';
+      document.getElementById('notifBadge').classList.add('hidden');
+    }
+    function closeNotificationModal() {
+      const m = document.getElementById('notifModal');
+      m.classList.add('hidden');
+      m.style.display = 'none';
+    }
+    function confirmTaskByManager(id) {
+      const el = document.getElementById(id);
+      if (el) {
+        el.className = "p-3 bg-emerald-50 border border-emerald-200 rounded-xl space-y-1";
+        el.innerHTML = `<div class="font-bold text-emerald-900">✓ 승인 완료</div><p class="text-[11px] text-emerald-800">2층 슬래브 배근 검측 합격 처리되었습니다.</p>`;
+      }
+      showToast("✓ 작업 승인 완료");
+    }
+    function addNewNotification(title, text) {
+      const c = document.getElementById('notificationList');
+      if (!c) return;
+      const d = document.createElement('div');
+      d.className = "p-3 bg-orange-50 border border-orange-200 rounded-xl space-y-1";
+      d.innerHTML = `<div class="flex justify-between items-center"><span class="font-bold text-orange-900">${title}</span><span class="text-[10px] text-orange-600 font-mono">Now</span></div><p class="text-[11px] text-orange-800">${text}</p>`;
+      c.prepend(d);
+      document.getElementById('notifBadge').classList.remove('hidden');
+    }
+    function clearAllNotifications() {
+      document.getElementById('notificationList').innerHTML = '<div class="p-4 text-center text-slate-400 text-xs">알림이 없습니다.</div>';
+      closeNotificationModal();
+    }
+
+    function openWebPortal() {
+      try {
+        if (window.parent !== window && typeof window.parent.showDesktopView === 'function') {
+          window.parent.showDesktopView();
+          return;
+        }
+      } catch (e) {}
+      window.location.href = "SFSweb.html";
+    }
+
+    function showToast(msg) {
+      let toast = document.getElementById('appToast');
+      if (!toast) {
+        toast = document.createElement('div');
+        toast.id = 'appToast';
+        toast.className = 'fixed top-16 left-4 right-4 z-50 bg-slate-900/95 text-white px-4 py-2.5 rounded-xl text-xs font-semibold shadow-2xl border border-blue-500/50 flex items-center gap-2 transition-all duration-300 -translate-y-10 opacity-0 pointer-events-none max-w-sm mx-auto';
+        document.body.appendChild(toast);
+      }
+      toast.innerHTML = `<i data-lucide="bell" class="w-4 h-4 text-blue-400 flex-shrink-0"></i> <span>${msg}</span>`;
+      if (window.lucide && typeof lucide.createIcons === 'function') lucide.createIcons();
+      toast.classList.remove('-translate-y-10', 'opacity-0');
+      toast.classList.add('translate-y-0', 'opacity-100');
+      setTimeout(() => {
+        toast.classList.remove('translate-y-0', 'opacity-100');
+        toast.classList.add('-translate-y-10', 'opacity-0');
+      }, 2500);
+    }
+
+    // Additive Noise Standards & Worker Safety/Health Guide (5 Languages)
+    const safetyGuideTranslations = {
+      ko: {
+        sg_title: "건설 현장 소음 기준 & 안전보건 가이드",
+        sg_badge: "표준 가이드",
+        sg_tab_noise: "1. 소음 기준",
+        sg_tab_ppe: "2. 보호구(PPE)",
+        sg_tab_tasks: "3. 작업 목록",
+        sg_tab_extra: "4. 절차·비상",
+        sg_noise_intro: "소음 수준(dB)이 높아질수록 청력 손상 없이 노출될 수 있는 허용 시간이 급격히 줄어듭니다.",
+        sg_th_db: "소음 수준(dB)",
+        sg_th_risk: "구분/위험도",
+        sg_th_limit: "1일 허용시간",
+        sg_th_action: "필수 조치 사항",
+        sg_n1_db: "80 dB 미만",
+        sg_n1_risk: "정상 (낮은 위험)",
+        sg_n1_limit: "8시간 이상",
+        sg_n1_act: "일반 관리 수준. 청력보호구 의무 착용 대상은 아니나 필요 시 착용 가능.",
+        sg_n2_db: "85 dB",
+        sg_n2_risk: "주의 / 경고 기준",
+        sg_n2_limit: "8시간",
+        sg_n2_act: "청력보존프로그램 적용 시작. 귀마개 지급 및 착용 권장·관리.",
+        sg_n3_db: "90 dB",
+        sg_n3_risk: "위험 기준 (노출 기준선)",
+        sg_n3_limit: "4시간 (8시간 가중 초과 시 단축)",
+        sg_n3_act: "청력보호구 필수 착용, 방음벽·방음덮개 설치, 작업 시간 단축.",
+        sg_n4_db: "95 dB",
+        sg_n4_risk: "높은 위험",
+        sg_n4_limit: "2시간",
+        sg_n4_act: "청력보호구 상시 착용 및 작업자 교대 배치 검토.",
+        sg_n5_db: "100 dB",
+        sg_n5_risk: "매우 높은 위험",
+        sg_n5_limit: "1시간",
+        sg_n5_act: "이중 보호구(귀마개 + 귀덮개 동시 착용) 권장·적용.",
+        sg_n6_db: "105 dB",
+        sg_n6_risk: "심각한 위험",
+        sg_n6_limit: "30분",
+        sg_n6_act: "위험 구역 접근 제한 및 경고 표지 설치, 이중 보호구 착용.",
+        sg_n7_db: "115 dB 이상",
+        sg_n7_risk: "초고위험 / 충격 소음",
+        sg_n7_limit: "0분 (제한·통제)",
+        sg_n7_act: "보호구 미착용 시 단시간 노출도 청력 손상 위험. 원격·차단 조치 및 엄격한 보호구 착용 필요.",
+        sg_equip_title: "주요 건설 장비·공구 참고 소음치",
+        sg_eq_1: "• 일상 대화: 약 60 dB",
+        sg_eq_2: "• 콘크리트 믹서·소형 장비: 약 85 ~ 90 dB",
+        sg_eq_3: "• 전동드릴·원형톱: 약 90 ~ 100 dB",
+        sg_eq_4: "• 그라인더·절단기: 약 95 ~ 105 dB",
+        sg_eq_5: "• 착암기·브레이커: 약 105 ~ 115 dB",
+        sg_eq_6: "• 항타기·발파 등 고충격 작업: 115 dB 이상",
+        sg_ppe_intro: "공정과 유해·위험 요인에 맞춰 알맞은 보호구를 지급하고 올바르게 착용했는지 작업 전·중에 점검합니다.",
+        sg_ppe_cat1: "가. 청력 보호구",
+        sg_ppe_earplug: "• 귀마개: 외이도에 삽입하여 소음 감소 (약 20~30 dB 감쇠). 올바른 삽입법 준수 필수.",
+        sg_ppe_earmuff: "• 귀덮개: 귀 전체를 감싸 차음 (약 25~30 dB 감쇠). 안전모 부착형은 현장 이동 시 편리.",
+        sg_ppe_dual: "• 이중 착용: 100 dB 이상 고소음 환경에서 귀마개+귀덮개 동시 착용 (약 35~40 dB 감쇠).",
+        sg_ppe_cat2: "나. 기본 및 공정별 보호구",
+        sg_ppe_head: "• 머리 보호(안전모): 낙하·비래물, 추락 및 충돌 보호. 턱끈 체결 필수.",
+        sg_ppe_foot: "• 발 보호(안전화): 낙하물, 못 찔림, 미끄러짐 방지(절연·정전기 방지 등 작업 규격 선택).",
+        sg_ppe_fall: "• 추락 보호(안전대): 높이 2 m 이상 추락 위험 장소 작업 시 구조물·생명줄에 정확히 체결.",
+        sg_ppe_eye: "• 눈·안면 보호: 보안경(측면 보호판), 안면보호구(그라인더·절단), 용접면(용접 작업).",
+        sg_ppe_resp: "• 호흡기 보호: 방진마스크(분진·연마·콘크리트), 방독마스크(유기용제·도장·유해가스).",
+        sg_ppe_hand: "• 손·신체 보호: 내절단 장갑(철근·유리·판재), 내화학·방수 장갑(콘크리트·약품), 절연장갑(전기), 용접용 장갑·앞치마, 고시인성 안전조끼(장비 이동 구역).",
+        sg_tasks_intro: "문서, 점검표, 위험성평가 또는 시스템의 ‘건설 작업자’ 섹션에 활용하는 대표 공종·작업 분류입니다.",
+        sg_t1_title: "1. 토공사 및 기초 공사",
+        sg_t1_desc: "터파기·흙막이 설치, 굴착기·장비 유도 및 보조 작업, 기초 철근·거푸집·콘크리트 타설, 배수·양수 및 되메우기",
+        sg_t2_title: "2. 골조 및 철골·용접 공사",
+        sg_t2_desc: "철근 가공·배근·결속, 거푸집·동바리 조립·해체, 콘크리트 타설·다짐·양생, 철골 조립·볼트 체결·용접 및 절단",
+        sg_t3_title: "3. 마감 및 건축 공사",
+        sg_t3_desc: "조적(벽돌·블록), 미장·바닥 몰탈, 타일·석재, 도장·방수 공사, 수장(경량철골·석고보드·천장), 창호·유리 설치",
+        sg_t4_title: "4. 설비·전기·소방 공사",
+        sg_t4_desc: "전기 배관·배선·분전반·조명, 급배수·위생·난방 배관 및 시험, 공조·덕트, 소방 설비 배관·감지기 설치",
+        sg_t5_title: "5. 고소·양중·운반 작업",
+        sg_t5_desc: "비계(시스템·강관) 설치·조립·해체, 고소작업대·달비계, 크레인·지게차 양중기 신호·줄걸이, 자재 상·하차 및 운반",
+        sg_t6_title: "6. 공구·장비 취급 및 현장 지원 작업",
+        sg_t6_desc: "그라인더·전동드릴·절단기·진동기 등 동력 공구 사용, 자재 정리정돈·폐기물 분리·반출, 가설 울타리·안전난간·방호망 설치·유지보수",
+        sg_extra_intro: "작업 목록과 함께 인력 관리, 안전 절차, 위험 통제를 묶으면 실무 활용도가 높아집니다.",
+        sg_ex1_title: "1) 작업자 기본 및 자격 정보",
+        sg_ex1_info: "• 기본 정보: 성명, 생년월일/연락처, 비상연락망, 혈액형, 소속(원청·협력업체·팀/반)",
+        sg_ex1_qual: "• 자격·교육: 담당 공종·투입 일자, 기초안전보건교육 이수, 건강검진(일반·특수), 유해·위험 작업 자격·면허(용접, 크레인·지게차 운전/신호·줄걸이, 고소작업 등)",
+        sg_ex2_title: "2) 작업 전·중·후 안전 절차",
+        sg_ex2_pre: "• 작업 전: TBM 실시 및 위험요인 공유 / 건강·음주 여부 확인 / 보호구 착용 및 작업허가서 확인",
+        sg_ex2_dur: "• 작업 중: 안전난간·개구부 덮개·방호장치 상태 유지 / 위험구역·장비 작업반경 접근 통제 준수",
+        sg_ex2_post: "• 작업 후: 전동공구·전원 차단 및 공구 회수 / 자재 적재·정리정돈, 잔여 위험요인 인계",
+        sg_ex3_title: "3) 주요 위험요인 및 예방대책",
+        sg_ex3_fall: "• 추락·낙하: 안전대 체결, 개구부 덮개·안전난간 설치, 자재 낙하 방지망 및 하부 출입 통제",
+        sg_ex3_crush: "• 협착·충돌: 장비 유도자 배치, 회전·구동부 방호덮개 설치, 협착 위험 구간 접근 제한",
+        sg_ex3_fire: "• 감전·화재/질식: 누전차단기(RCD/ELCB)·접지 확인, 화기 작업 소화기 비치 및 가연물 10m 이상 이격, 밀폐공간 산소·유해가스 측정 및 환기",
+        sg_ex3_env: "• 소음·분진·온열/한랭: 소음 초과 시 보호구 지급 및 교대·휴식(95 dB 이상 시 40~50분 작업 후 10~15분 휴식 권장), 습식·집진기 활용, 폭염·한파 휴식 부여",
+        sg_ex4_title: "4) 비상대응 정보",
+        sg_ex4_desc: "• 현장 비상연락망(안전관리자, 현장소장, 응급·소방·의료기관: 119), 응급처치 키트 및 세안·구급 설비 위치, 대피 경로 및 집결지 안내"
+      },
+      mn: {
+        sg_title: "Дуу чимээний стандарт ба аюулгүй байдлын гарын авлага",
+        sg_badge: "Стандарт",
+        sg_tab_noise: "1. Дуу чимээ",
+        sg_tab_ppe: "2. Хамгаалах хэрэгсэл",
+        sg_tab_tasks: "3. Ажлын жагсаалт",
+        sg_tab_extra: "4. Журам·Яаралтай",
+        sg_noise_intro: "Дуу чимээний түвшин (dB) нэмэгдэх тусам сонсгол гэмтэхгүй байх өдрийн зөвшөөрөгдөх хугацаа огцом багасна.",
+        sg_th_db: "Түвшин (dB)",
+        sg_th_risk: "Эрсдэлийн зэрэг",
+        sg_th_limit: "Өдрийн хязгаар",
+        sg_th_action: "Заавал авах арга хэмжээ",
+        sg_n1_db: "80 dB-ээс бага",
+        sg_n1_risk: "Хэвийн (Бага эрсдэл)",
+        sg_n1_limit: "8 цаг ба дээш",
+        sg_n1_act: "Энгийн хяналт. Заавал биш ч шаардлагатай үед чихэвч зүүж болно.",
+        sg_n2_db: "85 dB",
+        sg_n2_risk: "Анхааруулгын түвшин",
+        sg_n2_limit: "8 цаг",
+        sg_n2_act: "Сонсгол хамгаалах хөтөлбөр эхлүүлэх. Чихний бөглөө олгох, зүүхийг зөвлөх.",
+        sg_n3_db: "90 dB",
+        sg_n3_risk: "Аюултай түвшин (Жишиг)",
+        sg_n3_limit: "4 цаг (8ц хэтэрвэл богиносгоно)",
+        sg_n3_act: "Чихний хамгаалалт заавал зүүх, дуу тусгаарлагч хаалт хийх, ажлын цаг богиносгох.",
+        sg_n4_db: "95 dB",
+        sg_n4_risk: "Өндөр эрсдэл",
+        sg_n4_limit: "2 цаг",
+        sg_n4_act: "Сонсголын хамгаалалт тогтмол зүүх, ээлжээр сольж ажиллуулах.",
+        sg_n5_db: "100 dB",
+        sg_n5_risk: "Маш өндөр эрсдэл",
+        sg_n5_limit: "1 цаг",
+        sg_n5_act: "Давхар хамгаалалт (бөглөө + чихэвч хамт) хэрэглэхийг зөвлөнө.",
+        sg_n6_db: "105 dB",
+        sg_n6_risk: "Ноцтой аюул",
+        sg_n6_limit: "30 мин",
+        sg_n6_act: "Аюултай бүсэд нэвтрэхийг хязгаарлах, анхааруулах тэмдэг тавих, давхар хамгаалалт зүүх.",
+        sg_n7_db: "115 dB ба дээш",
+        sg_n7_risk: "Онц аюултай / Цохилтот",
+        sg_n7_limit: "0 мин (Хориглоно)",
+        sg_n7_act: "Хамгаалалтгүй бол богино хугацаанд ч дүлийрэх эрсдэлтэй. Алсаас удирдах ба хатуу хяналттай зүүх.",
+        sg_equip_title: "Барилгын гол багаж хэрэгслийн дуу чимээ (жишиг)",
+        sg_eq_1: "• Энгийн яриа: ~60 dB",
+        sg_eq_2: "• Бетон зуурагч·Жижиг тоног: ~85 - 90 dB",
+        sg_eq_3: "• Цахилгаан өрөм·Хөрөө: ~90 - 100 dB",
+        sg_eq_4: "• Зүлгүүр·Таслагч: ~95 - 105 dB",
+        sg_eq_5: "• Чулуу бутлагч·Пневматик алх: ~105 - 115 dB",
+        sg_eq_6: "• Гадас цохигч·Тэсэлгээ: 115 dB ба дээш",
+        sg_ppe_intro: "Ажлын төрөл, аюулд тохирсон хамгаалах хэрэгсэл олгож, ажлын өмнө болон дунд зөв өмссөнийг шалгана.",
+        sg_ppe_cat1: "А. Сонсголын хамгаалалт",
+        sg_ppe_earplug: "• Чихний бөглөө: Чихний сувагт хийж дууг бууруулна (~20-30 dB). Зөв хийх нь чухал.",
+        sg_ppe_earmuff: "• Чихэвч: Чих бүхэлд нь бүрхэж тусгаарлана (~25-30 dB). Касканд бэхэлдэг төрөл нь эвтэйхэн.",
+        sg_ppe_dual: "• Давхар зүүх: 100 dB-ээс дээш орчинд бөглөө+чихэвч хамт зүүнэ (~35-40 dB бууруулна).",
+        sg_ppe_cat2: "Б. Үндсэн болон мэргэжлийн ХХХ",
+        sg_ppe_head: "• Толгой (Каск): Унах зүйл, мөргөлтөөс хамгаална. Эрүүний оосор заавал зүүх.",
+        sg_ppe_foot: "• Хөл (Гутал): Хадаас, хальтрах, цахилгаан тусгаарлалттай зориулатын гутал.",
+        sg_ppe_fall: "• Уналт (Бүс): 2 м ба дээш өндөрт ажиллахдаа бат бөх хийц, аврах олсонд бэхлэх.",
+        sg_ppe_eye: "• Нүд·Нүүр: Хамгаалалтын шил, таслагчийн нүүрний хаалт, гагнуурын маск.",
+        sg_ppe_resp: "• Амьсгал: Тоосны маск (бетон·өнгөлгөө), хийн шүүлтүүртэй маск (будаг·уусгагч).",
+        sg_ppe_hand: "• Гар·Бие: Зүсэлтээс хамгаалах бээлий (арматур), хими/усны бээлий, тусгаарлах бээлий (цахилгаан), гагнуурын бээлий·хормогч, гэрэл ойлгогч хантааз.",
+        sg_tasks_intro: "Баримт бичиг, хяналтын хуудас, эрсдэлийн үнэлгээнд ашиглах барилгын ажлын үндсэн ангилал.",
+        sg_t1_title: "1. Газар шороо ба суурийн ажил",
+        sg_t1_desc: "Ухалт·бэхэлгээ, экскаватор дохиочин, суурийн арматур·хэв·бетон цутгалт, ус шавхалт ба буцаан дүүргэлт",
+        sg_t2_title: "2. Каркас, ган хийц ба гагнуур",
+        sg_t2_desc: "Арматур бэлтгэл·угсралт·боох, хэв·тулгуур угсрах·буулгах, бетон цутгах·нягтруулах, ган угсралт·гагнуур·зүсэлт",
+        sg_t3_title: "3. Засал ба барилгын ажил",
+        sg_t3_desc: "Өрлөг (тоосго·блок), шавардлага·шал тэгшилгээ, плита·чулуу, будаг·ус тусгаарлалт, тааз·гипсэн хана, цонх·шил суурилуулалт",
+        sg_t4_title: "4. Сантехник·Цахилгаан·Галын систем",
+        sg_t4_desc: "Цахилгааны хоолой·утас·самбар·гэрэл, цэвэр/бохир ус·дулааны шугам ба туршилт, агааржуулалт, галын хоолой·мэдрэгч",
+        sg_t5_title: "5. Өндрийн·Өргөх·Тээврийн ажил",
+        sg_t5_desc: "Шат угсрах·буулгах, өргөгч тавцан·дүүжин шат, кран·ачигчийн дохио ба оосорлолт, материал ачиж буулгах",
+        sg_t6_title: "6. Багаж·Тоног төхөөрөмж ба талбайн дэмжлэг",
+        sg_t6_desc: "Таслагч·өрөм·вибратор зэрэг цахилгаан багаж ашиглах, цэвэрлэгээ·хог ангилалт, түр хашаа·хашлага·хамгаалалтын тор угсрах",
+        sg_extra_intro: "Ажлын жагсаалтыг хүний нөөц, аюулгүйн журам, эрсдэлийн хяналттай хослуулснаар үр дүн нэмэгдэнэ.",
+        sg_ex1_title: "1) Ажилтны үндсэн мэдээлэл ба эрх",
+        sg_ex1_info: "• Үндсэн: Нэр, төрсөн огноо/утас, яаралтай холбоо, цусны бүлэг, харьяалал (ерөнхий·туслан гүйцэтгэгч·баг)",
+        sg_ex1_qual: "• Мэргэшил·Сургалт: Мэргэжил ба орсон огноо, ХАБЭА анхан шатны сургалт, эрүүл мэндийн үзлэг, тусгай эрх·үнэмлэх (гагнуур, кран/дохио, өндөр г.м.)",
+        sg_ex2_title: "2) Ажлын өмнө·дунд·дараах журам",
+        sg_ex2_pre: "• Өмнө: TBM хурал хийх, эрсдэл хуваалцах / Эрүүл мэнд·согтуурал шалгах / ХХХ болон ажлын зөвшөөрөл шалгах",
+        sg_ex2_dur: "• Дунд: Хашлага·нүхний таг·хамгаалалтыг хэвийн байлгах / Аюултай бүс ба механизмын радиуст орохгүй байх",
+        sg_ex2_post: "• Дараа: Цахилгаан багаж салгах, хураах / Материал цэгцлэх, үлдсэн эрсдэлийг дараагийн ээлжинд шилжүүлэх",
+        sg_ex3_title: "3) Гол эрсдэл ба урьдчилан сэргийлэлт",
+        sg_ex3_fall: "• Уналт: Аюулгүйн бүс бэхлэх, нүхний таг·хашлага хийх, уналтын тор татах, доогуур нэвтрэхийг хориглох",
+        sg_ex3_crush: "• Хавчигдалт·Мөргөлдөөн: Дохиочин томилох, эргэх хэсгийн хаалт хийх, аюултай бүсийг хязгаарлах",
+        sg_ex3_fire: "• Цахилгаан·Гал/Амьсгал боогдол: RCD/газардуулга шалгах, галын хор бэлдэх (шатамхай материалаас 10м хол), битүү орчинд хүчилтөрөгч·хий хэмжих, агааржуулах",
+        sg_ex3_env: "• Дуу чимээ·Тоос·Халуун/Хүйтэн: Ээлж·амралт зохицуулах (95 dB+ үед 40-50 мин ажиллаад 10-15 мин амрах), норгож ажиллах·тоос сорогч, халуун/хүйтний завсарлага",
+        sg_ex4_title: "4) Яаралтай тусламжийн мэдээлэл",
+        sg_ex4_desc: "• Яаралтай утас (ХАБЭА инженер, талбайн дарга, түргэн/гал/эмнэлэг: 119), анхны тусламжийн хайрцаг ба нүд угаагчийн байршил, нүүлгэн шилжүүлэх зам ба цугларах цэг"
+      },
+      zh: {
+        sg_title: "施工现场噪音标准与作业安全健康指南",
+        sg_badge: "标准指南",
+        sg_tab_noise: "1. 噪音标准",
+        sg_tab_ppe: "2. 劳保(PPE)",
+        sg_tab_tasks: "3. 作业清单",
+        sg_tab_extra: "4. 规程·应急",
+        sg_noise_intro: "噪音分贝(dB)越高，在不损伤听力的情况下每日允许暴露时间会急剧缩短。",
+        sg_th_db: "噪音水平(dB)",
+        sg_th_risk: "分级与风险",
+        sg_th_limit: "每日允许时长",
+        sg_th_action: "必须采取的措施",
+        sg_n1_db: "80 dB 以下",
+        sg_n1_risk: "正常 (低风险)",
+        sg_n1_limit: "8小时以上",
+        sg_n1_act: "常规管理水平。非强制佩戴护耳器，需要时可佩戴。",
+        sg_n2_db: "85 dB",
+        sg_n2_risk: "注意 / 警告标准",
+        sg_n2_limit: "8小时",
+        sg_n2_act: "启动听力保护计划。发放耳塞并建议与督促佩戴。",
+        sg_n3_db: "90 dB",
+        sg_n3_risk: "危险标准 (暴露基准)",
+        sg_n3_limit: "4小时 (超8h加权需缩短)",
+        sg_n3_act: "必须佩戴听力防护用品，设置隔音墙/隔音罩，缩短作业时间。",
+        sg_n4_db: "95 dB",
+        sg_n4_risk: "高风险",
+        sg_n4_limit: "2小时",
+        sg_n4_act: "全程佩戴听力防护用品，并评估安排人员轮岗。",
+        sg_n5_db: "100 dB",
+        sg_n5_risk: "极高风险",
+        sg_n5_limit: "1小时",
+        sg_n5_act: "建议并实施双重防护（耳塞 + 耳罩同时佩戴）。",
+        sg_n6_db: "105 dB",
+        sg_n6_risk: "严重危险",
+        sg_n6_limit: "30分钟",
+        sg_n6_act: "限制进入危险区并设置警示标识，佩戴双重防护用品。",
+        sg_n7_db: "115 dB 以上",
+        sg_n7_risk: "超高危 / 冲击噪音",
+        sg_n7_limit: "0分钟 (限制管控)",
+        sg_n7_act: "未佩戴防护时短时暴露也会损伤听力。需采取远程/隔离措施及严格防护。",
+        sg_equip_title: "主要施工设备·工具参考噪音值",
+        sg_eq_1: "• 日常交谈: 约 60 dB",
+        sg_eq_2: "• 混凝土搅拌机·小型设备: 约 85 ~ 90 dB",
+        sg_eq_3: "• 电钻·圆盘锯: 约 90 ~ 100 dB",
+        sg_eq_4: "• 角磨机·切割机: 约 95 ~ 105 dB",
+        sg_eq_5: "• 凿岩机·破碎锤: 约 105 ~ 115 dB",
+        sg_eq_6: "• 打桩·爆破等高冲击作业: 115 dB 以上",
+        sg_ppe_intro: "根据工序与危害因素发放适配防护用品，并在作业前中检查是否正确佩戴。",
+        sg_ppe_cat1: "一、听力防护用品",
+        sg_ppe_earplug: "• 耳塞: 插入外耳道降噪（约降噪 20~30 dB）。须按正确方式插入以保证效果。",
+        sg_ppe_earmuff: "• 耳罩: 包裹整个耳部隔音（约降噪 25~30 dB）。安全帽挂接式便于现场移动。",
+        sg_ppe_dual: "• 双重佩戴: 100 dB 以上高噪音环境同时佩戴耳塞与耳罩（约降噪 35~40 dB）。",
+        sg_ppe_cat2: "二、基础及分工序防护用品",
+        sg_ppe_head: "• 头部防护(安全帽): 防坠落物、飞溅及碰撞，必须系紧下颌带。",
+        sg_ppe_foot: "• 足部防护(安全鞋): 防砸、防刺穿、防滑（按绝缘·防静电等特性选型）。",
+        sg_ppe_fall: "• 防坠落(安全带): 在 2 m 及以上高处作业时，准确挂扣在稳固结构或生命线上。",
+        sg_ppe_eye: "• 眼面部防护: 防护眼镜(带侧翼)、防护面屏(打磨·切割)、电焊面罩(焊接)。",
+        sg_ppe_resp: "• 呼吸防护: 防尘口罩(粉尘·打磨·混凝土)、防毒面具(有机溶剂·涂装·有害气体)。",
+        sg_ppe_hand: "• 手部与躯体: 防割手套(钢筋·玻璃·板材)、耐化防水手套(混凝土·药剂)、绝缘手套(电气)、焊工手套围裙、高可视反光背心(机械通行区)。",
+        sg_tasks_intro: "适用于施工文档、检查表、风险评估及系统“建筑工人”模块的代表性工种与作业分类。",
+        sg_t1_title: "1. 土方与基础工程",
+        sg_t1_desc: "基坑开挖·支护安装、挖掘机等机械指挥配合、基础钢筋·模板·混凝土浇筑、排水降水及回填",
+        sg_t2_title: "2. 主体结构与钢构·焊接工程",
+        sg_t2_desc: "钢筋加工绑扎、模板及支撑架搭设拆除、混凝土浇筑振捣养护、钢结构吊装螺栓紧固·焊接切割",
+        sg_t3_title: "3. 装饰装修与建筑工程",
+        sg_t3_desc: "砌筑(砖/砌块)、抹灰找平、瓷砖石材铺贴、涂装防水工程、轻钢龙骨石膏板吊顶、门窗玻璃安装",
+        sg_t4_title: "4. 机电·电气·消防安装工程",
+        sg_t4_desc: "电气配管穿线配电箱照明、给排水卫生采暖管道安装试压、暖通空调风管、消防管道及报警探测器安装",
+        sg_t5_title: "5. 高处·吊装·搬运作业",
+        sg_t5_desc: "脚手架(盘扣·钢管)搭拆、高空作业车及吊篮、塔吊叉车指挥与司索挂钩、材料装卸与搬运",
+        sg_t6_title: "6. 机具使用与现场辅助作业",
+        sg_t6_desc: "角磨机·电钻·切割机·振捣棒等电动工具使用、材料整理废料分类清运、临边围挡护栏防护网安拆维护",
+        sg_extra_intro: "将作业清单与人员管理、安全流程及风险管控结合，可显著提升现场实用性。",
+        sg_ex1_title: "1) 作业人员基本信息与资质",
+        sg_ex1_info: "• 基本信息: 姓名、出生日期/联系方式、紧急联系人、血型、所属单位(总包·分包·班组)",
+        sg_ex1_qual: "• 资质与培训: 负责工种及进场日期、三级安全教育、职业健康体检(常规·特殊)、特种作业证(焊工、起重/叉车司机及信号司索、高处作业等)",
+        sg_ex2_title: "2) 作业前·中·后安全规程",
+        sg_ex2_pre: "• 作业前: 开展班前安全交底(TBM)并告知当日风险 / 检查健康与饮酒状态 / 核查PPE佩戴及作业许可证",
+        sg_ex2_dur: "• 作业中: 保持安全护栏·洞口盖板·防护装置完好 / 严守危险区及机械作业半径管控",
+        sg_ex2_post: "• 作业后: 切断电动工具电源并收回工具 / 物料码放与工完场清，交接遗留风险",
+        sg_ex3_title: "3) 主要风险因素与预防措施",
+        sg_ex3_fall: "• 高坠·物体打击: 系挂安全带、设置洞口盖板与防护栏杆、张挂防坠网并严禁下方通行",
+        sg_ex3_crush: "• 机械伤害·碰撞: 配备机械指挥员、安装旋转传动部位防护罩、限制人员进入挤压危险区",
+        sg_ex3_fire: "• 触电·火灾/窒息: 核查漏电保护器(RCD/ELCB)与接地、动火作业配灭火器且可燃物间距10m以上、受限空间测氧测毒并通风",
+        sg_ex3_env: "• 噪音·粉尘·高温/严寒: 超标配发护具并轮换休息(95 dB以上建议作业40~50分钟休息10~15分钟)、湿法除尘、极端天气安排休息",
+        sg_ex4_title: "4) 应急响应信息",
+        sg_ex4_desc: "• 现场应急联络表(安全员、项目经理、急救/消防/医院: 119)、急救箱与洗眼急救设施位置、疏散路线及紧急集合点指引"
+      },
+      en: {
+        sg_title: "Site Noise Standards & Worker Safety Guide",
+        sg_badge: "Std Guide",
+        sg_tab_noise: "1. Noise Limits",
+        sg_tab_ppe: "2. PPE Guide",
+        sg_tab_tasks: "3. Work List",
+        sg_tab_extra: "4. SOP & Emergency",
+        sg_noise_intro: "As noise level (dB) rises, the daily permissible exposure time without hearing damage drops sharply.",
+        sg_th_db: "Noise (dB)",
+        sg_th_risk: "Risk Level",
+        sg_th_limit: "Daily Limit",
+        sg_th_action: "Required Controls & Actions",
+        sg_n1_db: "Under 80 dB",
+        sg_n1_risk: "Normal (Low Risk)",
+        sg_n1_limit: "8 hrs+",
+        sg_n1_act: "General management level. Hearing protection not mandatory, optional if needed.",
+        sg_n2_db: "85 dB",
+        sg_n2_risk: "Caution / Action Level",
+        sg_n2_limit: "8 hours",
+        sg_n2_act: "Start hearing conservation program. Provide earplugs & encourage/manage usage.",
+        sg_n3_db: "90 dB",
+        sg_n3_risk: "Hazard Baseline (PEL)",
+        sg_n3_limit: "4 hrs (shorten if >8h TWA)",
+        sg_n3_act: "Mandatory hearing protection, install acoustic barriers/covers, shorten exposure time.",
+        sg_n4_db: "95 dB",
+        sg_n4_risk: "High Risk",
+        sg_n4_limit: "2 hours",
+        sg_n4_act: "Continuous hearing protection required; consider worker rotation.",
+        sg_n5_db: "100 dB",
+        sg_n5_risk: "Very High Risk",
+        sg_n5_limit: "1 hour",
+        sg_n5_act: "Dual protection (earplugs + earmuffs simultaneously) recommended/applied.",
+        sg_n6_db: "105 dB",
+        sg_n6_risk: "Severe Risk",
+        sg_n6_limit: "30 mins",
+        sg_n6_act: "Restrict access to hazard zone, post warning signs, enforce dual hearing protection.",
+        sg_n7_db: "115 dB+",
+        sg_n7_risk: "Extreme / Impact Noise",
+        sg_n7_limit: "0 min (Restricted)",
+        sg_n7_act: "Even brief exposure risks hearing loss without PPE. Remote/isolation controls & strict PPE required.",
+        sg_equip_title: "Reference Noise Levels of Construction Equipment",
+        sg_eq_1: "• Normal conversation: ~60 dB",
+        sg_eq_2: "• Concrete mixer / small tools: ~85 - 90 dB",
+        sg_eq_3: "• Power drill / circular saw: ~90 - 100 dB",
+        sg_eq_4: "• Grinder / cutter: ~95 - 105 dB",
+        sg_eq_5: "• Rock drill / breaker: ~105 - 115 dB",
+        sg_eq_6: "• Pile driving / blasting (high impact): 115 dB+",
+        sg_ppe_intro: "Issue appropriate PPE matched to each trade & hazard, and inspect proper fit before and during work.",
+        sg_ppe_cat1: "A. Hearing Protection",
+        sg_ppe_earplug: "• Earplugs: Inserted into ear canal (~20-30 dB reduction). Proper insertion technique required.",
+        sg_ppe_earmuff: "• Earmuffs: Cover entire ear (~25-30 dB reduction). Helmet-mounted types are convenient on site.",
+        sg_ppe_dual: "• Dual Protection: Earplugs + earmuffs together at 100 dB+ (~35-40 dB total reduction).",
+        sg_ppe_cat2: "B. Basic & Trade-Specific PPE",
+        sg_ppe_head: "• Head (Hardhat): Protects against falling/flying objects & impact. Chinstrap must be fastened.",
+        sg_ppe_foot: "• Foot (Safety Boots): Impact, puncture, slip protection (insulated/antistatic rated per task).",
+        sg_ppe_fall: "• Fall Arrest (Harness): Securely tie off to anchor/lifeline at heights >= 2 m.",
+        sg_ppe_eye: "• Eye/Face: Safety goggles (side shields), face shield (grinding/cutting), welding helmet (welding).",
+        sg_ppe_resp: "• Respiratory: Dust mask (dust/grinding/concrete), chemical respirator (solvents/painting/toxic gas).",
+        sg_ppe_hand: "• Hand/Body: Cut-resistant gloves (rebar/glass), chemical/waterproof gloves (concrete), insulated gloves (electrical), welding gloves/apron, high-vis vest.",
+        sg_tasks_intro: "Representative trade & work categories for forms, checklists, risk assessments, or Worker App modules.",
+        sg_t1_title: "1. Earthwork & Foundation",
+        sg_t1_desc: "Excavation & shoring, excavator/equipment signaling & support, foundation rebar/formwork/concrete, dewatering & backfilling",
+        sg_t2_title: "2. Structural, Steel & Welding",
+        sg_t2_desc: "Rebar fabrication & tying, formwork/shoring assembly & stripping, concrete pouring & curing, steel erection/bolting/welding/cutting",
+        sg_t3_title: "3. Finishing & Architectural",
+        sg_t3_desc: "Masonry (brick/block), plastering/floor mortar, tiling/stonework, painting/waterproofing, interior framing/drywall/ceiling, glazing & doors",
+        sg_t4_title: "4. MEP, Electrical & Fire Protection",
+        sg_t4_desc: "Conduit/wiring/panels/lighting, plumbing/sanitary/heating piping & pressure testing, HVAC ductwork, fire piping & detector installation",
+        sg_t5_title: "5. Elevated, Lifting & Rigging",
+        sg_t5_desc: "Scaffolding (system/tube) erection & dismantling, aerial lifts/suspended scaffolds, crane/forklift signaling & rigging, material loading/unloading",
+        sg_t6_title: "6. Power Tools & Site Support",
+        sg_t6_desc: "Using grinders/drills/cutters/vibrators, housekeeping & waste sorting/removal, temporary fence/guardrail/safety net installation & upkeep",
+        sg_extra_intro: "Combining work lists with worker profiles, safety SOPs, and hazard controls maximizes field usability.",
+        sg_ex1_title: "1) Worker Profile & Qualifications",
+        sg_ex1_info: "• Basic Info: Name, DOB/phone, emergency contact, blood type, affiliation (GC/subcontractor/crew)",
+        sg_ex1_qual: "• Qualifications: Assigned trade & start date, basic safety training, health check (general/special), hazardous work licenses (welding, crane/forklift, rigging, height work)",
+        sg_ex2_title: "2) Pre / During / Post-Work Safety SOP",
+        sg_ex2_pre: "• Pre-Work: Conduct TBM & share daily hazards / check health & sobriety / verify PPE & work permits",
+        sg_ex2_dur: "• During Work: Maintain guardrails, floor opening covers & machine guards / enforce equipment swing radius exclusion",
+        sg_ex2_post: "• Post-Work: Cut power & collect tools / stack materials, housekeeping & hand over residual hazards",
+        sg_ex3_title: "3) Key Hazards & Preventive Controls",
+        sg_ex3_fall: "• Falls/Struck-by: Tie off harness, cover openings & install guardrails, hang debris nets & bar access underneath",
+        sg_ex3_crush: "• Caught-in/Collision: Assign spotter, guard rotating/moving parts, restrict pinch-point entry",
+        sg_ex3_fire: "• Shock/Fire/Asphyxiation: Verify RCD/ELCB & grounding, keep extinguisher & 10m clearance from flammables, test O2/gas & ventilate confined spaces",
+        sg_ex3_env: "• Noise/Dust/Heat-Cold: Issue PPE & rotate breaks (95 dB+: 10-15 min break per 40-50 min work), wet cutting/dust collection, thermal rest breaks",
+        sg_ex4_title: "4) Emergency Response Info",
+        sg_ex4_desc: "• Site emergency contacts (Safety Officer, Site Manager, Fire/EMS: 119), first-aid kit & eyewash locations, evacuation routes & assembly point"
+      },
+      uz: {
+        sg_title: "Shovqin me'yorlari va ishchilar xavfsizligi qo'llanmasi",
+        sg_badge: "Standart",
+        sg_tab_noise: "1. Shovqin me'yori",
+        sg_tab_ppe: "2. Himoya (PPE)",
+        sg_tab_tasks: "3. Ishlar ro'yxati",
+        sg_tab_extra: "4. Tartib·Favqulodda",
+        sg_noise_intro: "Shovqin darajasi (dB) oshgani sayin eshitish qobiliyatiga zarar yetkazmaydigan kunlik ruxsat etilgan vaqt keskin kamayadi.",
+        sg_th_db: "Shovqin (dB)",
+        sg_th_risk: "Xavf darajasi",
+        sg_th_limit: "Kunlik me'yor",
+        sg_th_action: "Majburiy chora-tadbirlar",
+        sg_n1_db: "80 dB dan kam",
+        sg_n1_risk: "Me'yorda (Past xavf)",
+        sg_n1_limit: "8 soat+",
+        sg_n1_act: "Umumiy nazorat. Eshitish himoyasi majburiy emas, zarurat bo'lsa taqish mumkin.",
+        sg_n2_db: "85 dB",
+        sg_n2_risk: "Diqqat / Ogohlantirish",
+        sg_n2_limit: "8 soat",
+        sg_n2_act: "Eshitishni saqlash dasturini boshlash. Quloq tiqin berish va taqishni tavsiya etish.",
+        sg_n3_db: "90 dB",
+        sg_n3_risk: "Xavf mezoni (Chegara)",
+        sg_n3_limit: "4 soat (8s oshsa qisqartiriladi)",
+        sg_n3_act: "Eshitish himoyasi majburiy, shovqin to'sig'i/qopqog'i o'rnatish, ish vaqtini qisqartirish.",
+        sg_n4_db: "95 dB",
+        sg_n4_risk: "Yuqori xavf",
+        sg_n4_limit: "2 soat",
+        sg_n4_act: "Doimiy eshitish himoyasi taqish va ishchilarni navbat bilan almashtirish.",
+        sg_n5_db: "100 dB",
+        sg_n5_risk: "Juda yuqori xavf",
+        sg_n5_limit: "1 soat",
+        sg_n5_act: "Ikki tomonlama himoya (quloq tiqin + quloqchin birga) tavsiya etiladi.",
+        sg_n6_db: "105 dB",
+        sg_n6_risk: "Jiddiy xavf",
+        sg_n6_limit: "30 daqiqa",
+        sg_n6_act: "Xavfli hududga kirishni cheklash, ogohlantirish belgisi qo'yish, ikki tomonlama himoya taqish.",
+        sg_n7_db: "115 dB va yuqori",
+        sg_n7_risk: "O'ta xavfli / Zarbali",
+        sg_n7_limit: "0 daq (Taqiqlangan)",
+        sg_n7_act: "Himoyasiz qisqa vaqt ham eshitishni shikastlaydi. Masofaviy boshqaruv va qat'iy himoya shart.",
+        sg_equip_title: "Asosiy qurilish texnikasi shovqin darajasi",
+        sg_eq_1: "• Oddiy suhbat: ~60 dB",
+        sg_eq_2: "• Beton aralashtirgich·Kichik asbob: ~85 - 90 dB",
+        sg_eq_3: "• Elektr drel·Diskli arra: ~90 - 100 dB",
+        sg_eq_4: "• Bolgarka·Kesish uskunasi: ~95 - 105 dB",
+        sg_eq_5: "• Perforator·Buzg'ich (breaker): ~105 - 115 dB",
+        sg_eq_6: "• Qoziq qoqish·Portlatish: 115 dB va yuqori",
+        sg_ppe_intro: "Ish turi va xavf omillariga mos himoya vositalarini berish hamda ishdan oldin va davomida tekshirish.",
+        sg_ppe_cat1: "A. Eshitishni himoya qilish vositalari",
+        sg_ppe_earplug: "• Quloq tiqin: Quloq kanaliga kiritiladi (~20-30 dB pasaytiradi). To'g'ri taqish muhim.",
+        sg_ppe_earmuff: "• Quloqchin: Quloqni to'liq yopadi (~25-30 dB). Kaskaga mahkamlanadigani qulay.",
+        sg_ppe_dual: "• Ikki tomonlama: 100 dB+ muhitda tiqin va quloqchin birga taqiladi (~35-40 dB pasaytiradi).",
+        sg_ppe_cat2: "B. Asosiy va maxsus himoya vositalari",
+        sg_ppe_head: "• Bosh (Kaska): Tushadigan buyum va urilishdan saqlaydi. Jag' bog'ichi taqilishi shart.",
+        sg_ppe_foot: "• Oyoq (Poyabzal): Zarba, mix kirishi, sirpanishdan himoya (izolyatsion/antistatik).",
+        sg_ppe_fall: "• Yiqilish (Kamar): 2 m va undan balandda tayanch yoki hayot arqoniga mahkamlash.",
+        sg_ppe_eye: "• Ko'z·Yuz: Himoya ko'zoynagi, kesish/silliqlash niqobi, payvandlash niqobi.",
+        sg_ppe_resp: "• Nafas olish: Chang niqobi (beton·chang), gaz niqobi (bo'yoq·erituvchi·zararli gaz).",
+        sg_ppe_hand: "• Qo'l·Tana: Kesilishga qarshi qo'lqop (armatura), kimyoviy/suv o'tkazmas qo'lqop, izolyatsion qo'lqop (elektr), payvandlash fartugi, nur qaytaruvchi nimcha.",
+        sg_tasks_intro: "Hujjatlar, tekshiruv varaqlari va xavfni baholash tizimidagi asosiy qurilish ishlari tasnifi.",
+        sg_t1_title: "1. Yer ishlari va poydevor",
+        sg_t1_desc: "Xandaq qazish·mahkamlash, ekskavator yo'naltirish, poydevor armatura·qolip·beton quyish, suv tortish va ko'mish",
+        sg_t2_title: "2. Karkas, metall va payvandlash",
+        sg_t2_desc: "Armatura kesish va to'qish, qolip·tirgak yig'ish va yechish, beton quyish·zichlash, po'lat montaj·payvandlash·kesish",
+        sg_t3_title: "3. Pardozlash va qurilish ishlari",
+        sg_t3_desc: "G'isht/blok terish, suvoq·pol quyish, kafel·tosh terish, bo'yoq·gidroizolyatsiya, gipsokarton·shift, deraza·oyna o'rnatish",
+        sg_t4_title: "4. Santexnika·Elektr·Yong'in tizimi",
+        sg_t4_desc: "Elektr kabel·shit·yoritish, suv·kanalizatsiya·isitish quvurlari va sinov, shamollatish, yong'in quvuri va datchiklar",
+        sg_t5_title: "5. Balandlik·Yuk ko'tarish·Tashish",
+        sg_t5_desc: "Lesa o'rnatish va yechish, ko'targich·osma lesa, kran/yuklagich signali va ilmoqlash, material tushirish-ortish",
+        sg_t6_title: "6. Asboblar va maydon yordamchi ishlari",
+        sg_t6_desc: "Bolgarka·drel·vibrator kabi elektr asboblar, hududni tozalash va chiqindi chiqarish, to'siq·panjara·himoya to'ri o'rnatish",
+        sg_extra_intro: "Ishlar ro'yxatini xodimlar hisobi, xavfsizlik tartibi va xavf nazorati bilan bog'lash samaradorlikni oshiradi.",
+        sg_ex1_title: "1) Ishchi ma'lumotlari va malakasi",
+        sg_ex1_info: "• Asosiy: F.I.Sh., tug'ilgan sana/telefon, shoshilinch aloqa, qon guruhi, tashkilot (bosh pudratchi·subpudratchi·brigada)",
+        sg_ex1_qual: "• Malaka·Ta'lim: Ish turi va kirgan sana, boshlang'ich xavfsizlik o'quvi, tibbiy ko'rik, maxsus guvohnoma (payvandlash, kran/signal, balandlik ishlari)",
+        sg_ex2_title: "2) Ishdan oldin·davomida·keyin tartib",
+        sg_ex2_pre: "• Oldin: TBM o'tkazish va xavflarni tushuntirish / Sog'liq va hushyorlikni tekshirish / PPE va ruxsatnomani tekshirish",
+        sg_ex2_dur: "• Davomida: Panjara·teshik qopqog'i·himoyani saqlash / Xavfli hudud va texnika radiusiga kirmaslik",
+        sg_ex2_post: "• Keyin: Elektr asbobni uzish va yig'ish / Materiallarni tartiblash, qolgan xavflarni topshirish",
+        sg_ex3_title: "3) Asosiy xavflar va profilaktika",
+        sg_ex3_fall: "• Yiqilish·Jism tushishi: Kamar taqish, teshiklarni yopish va panjara qo'yish, himoya to'ri va pastdan o'tishni taqiqlash",
+        sg_ex3_crush: "• Qisilish·To'qnashuv: Yo'naltiruvchi tayinlash, aylanuvchi qismlarga qopqoq, xavfli zonani cheklash",
+        sg_ex3_fire: "• Tok urishi·Yong'in/Bo'g'ilish: RCD/yerga ulanishni tekshirish, o't o'chirgich va yonuvchidan 10m masofa, yopiq joyda kislorod/gaz o'lchash va shamollatish",
+        sg_ex3_env: "• Shovqin·Chang·Issiq/Sovuq: Himoya vositasi va tanaffus (95 dB+ da 40-50 daq ishdan so'ng 10-15 daq dam), nam usul·changyutkich, ob-havo tanaffusi",
+        sg_ex4_title: "4) Favqulodda yordam ma'lumoti",
+        sg_ex4_desc: "• Favqulodda aloqa (Xavfsizlik muhandisi, prorab, tez yordam/yong'in: 119), birinchi yordam qutisi va ko'z yuvish joyi, evakuatsiya yo'li va yig'ilish nuqtasi"
+      }
+    };
+
+    Object.keys(safetyGuideTranslations).forEach(l => {
+      if (managerTranslations[l]) Object.assign(managerTranslations[l], safetyGuideTranslations[l]);
+    });
+
+    function switchSafetyGuideTab(prefix, tabKey) {
+      const cap = tabKey.charAt(0).toUpperCase() + tabKey.slice(1);
+      document.querySelectorAll(`.${prefix}-tab-btn`).forEach(btn => {
+        btn.classList.remove('bg-blue-600', 'text-white', 'shadow');
+        btn.classList.add('text-slate-500');
+      });
+      const activeBtn = document.getElementById(`${prefix}Tab${cap}`);
+      if (activeBtn) {
+        activeBtn.classList.add('bg-blue-600', 'text-white', 'shadow');
+        activeBtn.classList.remove('text-slate-500');
+      }
+      document.querySelectorAll(`.${prefix}-pane`).forEach(p => p.classList.add('hidden'));
+      const pane = document.getElementById(`${prefix}Pane${cap}`);
+      if (pane) pane.classList.remove('hidden');
+    }
+
+    // Additive Task Planner Translations & Dynamic AI Report Generator (5 Languages)
+    const dispatchExtraTranslations = {
+      ko: {
+        m_push_badge: "실시간 Push",
+        m_opt_trade_rebar: "철근 1조 (14명)",
+        m_opt_trade_form: "형틀목수 2조 (8명)",
+        m_opt_trade_mep: "설비배관 1조 (4명)",
+        m_opt_floor_2f: "2F DECK 테라스",
+        m_opt_floor_2f_core: "2F 슬래브 코어",
+        m_opt_floor_1f: "1F 로비 마감",
+        m_opt_floor_b1: "B1 설비 배관",
+        m_val_dispatch_task: "2층 야외 DECK 테라스 철근 배근 마무리 및 결속선 검측",
+        m_val_dispatch_qty: "9.6 톤 (14:00~17:00)",
+        m_opt_prio_high: "긴급 (우선 시공)",
+        m_opt_prio_normal: "보통 (일일 계획)"
+      },
+      mn: {
+        m_push_badge: "Шууд Push",
+        m_opt_trade_rebar: "Арматур 1-р баг (14 хүн)",
+        m_opt_trade_form: "Хэв хашмалын 2-р баг (8 хүн)",
+        m_opt_trade_mep: "Сантехник 1-р баг (4 хүн)",
+        m_opt_floor_2f: "2F DECK террас",
+        m_opt_floor_2f_core: "2F Хучилт / Цөм",
+        m_opt_floor_1f: "1F Лобби засал",
+        m_opt_floor_b1: "B1 Сантехник",
+        m_val_dispatch_task: "2-р давхрын DECK террасын арматур дуусгах & уяа шалгах",
+        m_val_dispatch_qty: "9.6 тонн (14:00~17:00)",
+        m_opt_prio_high: "Яаралтай (Тэргүүн)",
+        m_opt_prio_normal: "Энгийн (Өдрийн)"
+      },
+      zh: {
+        m_push_badge: "实时推送",
+        m_opt_trade_rebar: "钢筋 1班 (14人)",
+        m_opt_trade_form: "模板木工 2班 (8人)",
+        m_opt_trade_mep: "机电管道 1班 (4人)",
+        m_opt_floor_2f: "2F 室外DECK露台",
+        m_opt_floor_2f_core: "2F 顶板核心筒",
+        m_opt_floor_1f: "1F 大堂装饰收尾",
+        m_opt_floor_b1: "B1 设备管线间",
+        m_val_dispatch_task: "2层室外DECK露台钢筋绑扎收尾及扎丝检验",
+        m_val_dispatch_qty: "9.6 吨 (14:00~17:00)",
+        m_opt_prio_high: "紧急 (优先施工)",
+        m_opt_prio_normal: "普通 (日计划)"
+      },
+      en: {
+        m_push_badge: "Live Push",
+        m_opt_trade_rebar: "Rebar Crew 1 (14 workers)",
+        m_opt_trade_form: "Formwork Crew 2 (8 workers)",
+        m_opt_trade_mep: "MEP Piping Crew 1 (4 workers)",
+        m_opt_floor_2f: "2F Outdoor DECK Terrace",
+        m_opt_floor_2f_core: "2F Slab & Core",
+        m_opt_floor_1f: "1F Lobby Finishing",
+        m_opt_floor_b1: "B1 MEP Piping Room",
+        m_val_dispatch_task: "2F DECK terrace rebar finishing & tie-wire inspection",
+        m_val_dispatch_qty: "9.6 Tons (14:00~17:00)",
+        m_opt_prio_high: "Urgent (Priority)",
+        m_opt_prio_normal: "Normal (Daily Plan)"
+      },
+      uz: {
+        m_push_badge: "Jonli Push",
+        m_opt_trade_rebar: "Armatura 1-brigada (14 kishi)",
+        m_opt_trade_form: "Qolip duradgor 2-brigada (8 kishi)",
+        m_opt_trade_mep: "Santexnika 1-brigada (4 kishi)",
+        m_opt_floor_2f: "2F DECK terrasa",
+        m_opt_floor_2f_core: "2F Plita va yadro",
+        m_opt_floor_1f: "1F Lobbi pardozlash",
+        m_opt_floor_b1: "B1 Santexnika xonasi",
+        m_val_dispatch_task: "2F DECK terrasa armaturasini yakunlash va simni tekshirish",
+        m_val_dispatch_qty: "9.6 tonna (14:00~17:00)",
+        m_opt_prio_high: "Shoshilinch (Muhim)",
+        m_opt_prio_normal: "Oddiy (Kunlik)"
+      }
+    };
+
+    const reportAndCctvTranslations = {
+      ko: {
+        m_rep_mode_sentence: "문장",
+        m_rep_mode_photo: "사진",
+        m_rep_mode_graph: "그래프",
+        cctv_mgr_title: "CCTV 안전모 착용 실시간 관제",
+        cctv_badge_on: "HELMET ON · 정상",
+        cctv_badge_off: "HELMET OFF · 경고",
+        cctv_stat_on: "착용 (ON)",
+        cctv_stat_off: "미착용 (OFF)",
+        cctv_stat_rate: "준수율",
+        cctv_btn_sync: "CCTV 수신 동기화",
+        cctv_btn_warn: "미착용 경고 발송"
+      },
+      mn: {
+        m_rep_mode_sentence: "Өгүүлбэр",
+        m_rep_mode_photo: "Зураг",
+        m_rep_mode_graph: "График",
+        cctv_mgr_title: "CCTV Каск хяналт (Шууд)",
+        cctv_badge_on: "HELMET ON · Хэвийн",
+        cctv_badge_off: "HELMET OFF · Анхаар",
+        cctv_stat_on: "Өмссөн (ON)",
+        cctv_stat_off: "Өмсөөгүй (OFF)",
+        cctv_stat_rate: "Биелэлт",
+        cctv_btn_sync: "CCTV синк хийх",
+        cctv_btn_warn: "Анхааруулга илгээх"
+      },
+      zh: {
+        m_rep_mode_sentence: "文字句段",
+        m_rep_mode_photo: "现场照片",
+        m_rep_mode_graph: "数据图表",
+        cctv_mgr_title: "CCTV 安全帽佩戴实时监控",
+        cctv_badge_on: "HELMET ON · 正常",
+        cctv_badge_off: "HELMET OFF · 警报",
+        cctv_stat_on: "已佩戴 (ON)",
+        cctv_stat_off: "未佩戴 (OFF)",
+        cctv_stat_rate: "佩戴率",
+        cctv_btn_sync: "同步CCTV画面",
+        cctv_btn_warn: "发送未戴警告"
+      },
+      en: {
+        m_rep_mode_sentence: "Sentences",
+        m_rep_mode_photo: "Photos",
+        m_rep_mode_graph: "Graphs",
+        cctv_mgr_title: "CCTV Helmet ON/OFF Monitoring",
+        cctv_badge_on: "HELMET ON · Safe",
+        cctv_badge_off: "HELMET OFF · Alert",
+        cctv_stat_on: "Helmet ON",
+        cctv_stat_off: "Helmet OFF",
+        cctv_stat_rate: "Compliance",
+        cctv_btn_sync: "Sync CCTV Feed",
+        cctv_btn_warn: "Send Helmet Warning"
+      },
+      uz: {
+        m_rep_mode_sentence: "Matn",
+        m_rep_mode_photo: "Rasmlar",
+        m_rep_mode_graph: "Grafiklar",
+        cctv_mgr_title: "CCTV Kaska Jonli Nazorati",
+        cctv_badge_on: "HELMET ON · Yaxshi",
+        cctv_badge_off: "HELMET OFF · Xavf",
+        cctv_stat_on: "Kiygan (ON)",
+        cctv_stat_off: "Kiymagan (OFF)",
+        cctv_stat_rate: "Bajarilish",
+        cctv_btn_sync: "CCTV sinxronlash",
+        cctv_btn_warn: "Ogohlantirish yuborish"
+      }
+    };
+
+    Object.keys(dispatchExtraTranslations).forEach(l => {
+      if (managerTranslations[l]) Object.assign(managerTranslations[l], dispatchExtraTranslations[l]);
+    });
+    Object.keys(reportAndCctvTranslations).forEach(l => {
+      if (managerTranslations[l]) Object.assign(managerTranslations[l], reportAndCctvTranslations[l]);
+    });
+
+    const dispatchedTaskLogs = [];
+    let currentReportFormat = 'sentence';
+    let mgrCctvOnTotal = 34;
+    let mgrCctvOffTotal = 1;
+    let mgrLastCctvId = '';
+
+    function buildManagerAiReportText(type, lang) {
+      const totalEl = document.getElementById('statTotalWorkers');
+      const totalWorkers = totalEl ? (parseInt(totalEl.innerText) || 40) : 40;
+      const presentWorkers = 35;
+      const absentWorkers = Math.max(0, totalWorkers - presentWorkers);
+      const attRate = ((presentWorkers / totalWorkers) * 100).toFixed(1);
+      const extraTaskSentence = dispatchedTaskLogs.length
+        ? dispatchedTaskLogs.map(t => `[${t.floor}] ${t.taskName} (${t.qty})`).join(', ')
+        : '';
+
+      if (type === 'weekly') {
+        const weeklyMap = {
+          mn: `2026 оны 11-р сарын 20-ноос 26-ны хооронд (14-р долоо хоног) талбайд нийт 175 хүн·өдрийн ажиллах хүч ажиллаж төлөвлөгөөний 99.2%-ийг гүйцэтгэлээ. Гол ажлаар 2-р давхрын хучилтын арматур болон сантехникийн гильз суурилуулалт 100% дуусаж, CPM хугацаанд +1.5 өдрийн нөөц бүрдсэн. Аюулгүй байдлын хувьд 85 dB-ээс дээш бүсэд чихний хамгаалалт болон каскны хяналтыг мөрдсөнөөр 84 өдөр дараалан осолгүй (Shield А зэрэг) ажилласан ба долоо хоногийн нийт өртөг нь цалин 34,125,000 вон, материал 118,400,000 вон байна.`,
+          zh: `2026年11月20日至26日（第14周）期间，现场累计投入175人·日，达到计划投入的99.2%，并顺利完成了2层顶板钢筋绑扎与机电预埋套管100%施工，使关键路径获得+1.5天的工期富余。在安全管控方面，严格执行85dB以上区域听力防护与安全帽佩戴检查，实现了连续84天零事故（Shield A级），本周人工成本为34,125,000韩元、材料成本为118,400,000韩元。`,
+          en: `During Week 14 (Nov 20–26, 2026), the site logged 175 man-days (99.2% of plan) and completed 100% of the 2F slab rebar tying and MEP sleeve embedment, securing +1.5 days of critical path schedule float. By strictly enforcing hearing protection above 85 dB and hardhat checks, the project maintained 84 consecutive accident-free days (Shield Grade A) with weekly costs of 34,125,000 KRW for labor and 118,400,000 KRW for materials.`,
+          uz: `2026-yil 20–26-noyabr kunlari (14-hafta) obyektda jami 175 kishi·kun ish bajarilib rejaning 99.2% qoplandi hamda 2-qavat plita armaturasi va santexnika gilzalari 100% yakunlanib jadvalda +1.5 kun zaxira yaratildi. 85 dB dan yuqori shovqin hududlarida eshitish himoyasi va kaska nazorati orqali 84 kun ketma-ket baxtsiz hodisasiz (Shield A daraja) natija saqlanib, haftalik ish haqi xarajati 34,125,000 von va materiallar 118,400,000 vonni tashkil etdi.`,
+          ko: `2026년 11월 20일부터 26일까지(14주차) 현장에는 누적 175 인·일이 투입되어 계획 대비 99.2%를 달성하였으며, 2층 바닥 슬래브 철근 배근과 설비 슬리브 매립을 100% 완료해 크리티컬 패스 기준 +1.5일의 여유 공기를 확보했습니다. 안전 규칙 면에서는 85 dB 이상 구역 청력보호구 착용과 CCTV 안전모 점검을 준수하여 84일 연속 무재해(Shield A등급)를 유지 중이며, 주간 투입 원가는 노무비 34,125,000원과 자재비 118,400,000원으로 집계되었습니다.`
+        };
+        return weeklyMap[lang] || weeklyMap.ko;
+      }
+
+      if (type === 'monthly') {
+        const monthlyMap = {
+          mn: `2026 оны 11-р сарын нэгдсэн тайлангаар нийт 720 хүн·өдөр ажиллаж, хуримтлагдсан цалингийн зардал 140,400,000 вонд хүрсэн байна. Сарын турш арматур 142 тонн, бэлэн бетон 820 м³, хэв хашмал 1,650 м² ашиглаж, нийт ажлын явц төлөвлөсөн 42.0%-иас давж 43.5% (+1.5%)-д хүрлээ. Мөн 5 хэлээрх аюулгүй байдлын зааварчилгаа, каскны CCTV хяналт болон өвлийн бетон арчилгааны горимыг 100% хэрэгжүүлж байна.`,
+          zh: `截至2026年11月，月度累计投入720人·日，累计人工成本为140,400,000韩元，累计消耗螺纹钢142吨、商品混凝土820立方米及模板1,650平方米。现场总体施工进度达到43.5%，超越原计划42.0%进度1.5个百分点。同时，现场全面运行五语种安全交底、CCTV安全帽识别监控及冬季混凝土保温养护规程，保持稳定受控状态。`,
+          en: `For November 2026, cumulative site effort reached 720 man-days with total labor costs of 140,400,000 KRW, consuming 142 tons of rebar, 820 m³ of ready-mix concrete, and 1,650 m² of formwork. Overall project progress stands at 43.5%, outperforming the 42.0% baseline by +1.5%, while 5-language safety guidance, CCTV helmet monitoring, and winter concrete curing controls remain 100% operational.`,
+          uz: `2026-yil noyabr oyi yakuniga ko'ra jami 720 kishi·kun ish bajarilib, umumiy ish haqi 140,400,000 vonni tashkil etdi hamda 142 tonna armatura, 820 m³ beton va 1,650 m² qolip sarflandi. Umumiy qurilish sur'ati rejadagi 42.0% o'rniga 43.5% (+1.5%) ga yetdi, 5 tildagi xavfsizlik yo'riqnomalari, CCTV kaska nazorati va qishki beton parvarishi 100% yo'lga qo'yildi.`,
+          ko: `2026년 11월 월간 누적 투입 공수는 720 인·일로 노무비 누계 140,400,000원이 집행되었으며, 누적 자재는 철근 142톤, 레미콘 820m³, 거푸집 1,650m²가 투입되었습니다. 이에 따라 전체 공정률은 계획 42.0% 대비 실적 43.5%(+1.5% 초과 달성)를 기록했고, 5개 국어 안전수칙 안내와 CCTV 안전모 모니터링 및 동절기 콘크리트 보온 양생 관리가 100% 정상 가동 중입니다.`
+        };
+        return monthlyMap[lang] || monthlyMap.ko;
+      }
+
+      const cctvRate = ((mgrCctvOnTotal / Math.max(1, mgrCctvOnTotal + mgrCctvOffTotal)) * 100).toFixed(1);
+      const dailyMap = {
+        mn: `Өнөөдөр Ныльбум хүүхдийн төвийн барилгын талбайд (Ерөнхий инженер Тэмүүлэн) бүртгэлтэй ${totalWorkers} ажилтнаас ${presentWorkers} хүн ажилдаа ирж, ${absentWorkers} хүн чөлөөтэй байснаар ${attRate}%-ийн ирцтэйгээр Арматур 1-р багт 14, Хэв 2-р багт 8, Сантехникт 6, Өрлөг ба ус тусгаарлалтад 7 ажилчин хуваарилагдан ажиллалаа. Үндсэн ажлын хүрээнд 2-р давхрын хучилт болон DECK арматурын (HD13 @150) 38.5 тонноос 28.8 тонн (75%), ханын хэв хашмалын 200 м²-аас 170 м² (85%) тус тус гүйцэтгэсэн${extraTaskSentence ? ' бөгөөд нэмэлтээр ' + extraTaskSentence + ' даалгаврыг гүйцэтгэж байна' : ''}. Аюулгүй байдлын хувьд TBM, каскны оосор, кран доорх 10м бүсийн хязгаарлалт болон 85dB+ дуу чимээний хамгаалалтын дүрмийг мөрдөж, CCTV хяналтаар каск өмссөн ${mgrCctvOnTotal}, өмсөөгүй ${mgrCctvOffTotal} (${cctvRate}%), талбайн дуу чимээ 72 dB хэвийн, 84 өдөр осолгүй (Shield 92 оноо, А зэрэг) байдалтай байна. Өнөөдөр зарцуулсан материал ба өртөг нь HD13 арматур 28.8 тонн (360 ш, 23,040,000 вон), Euroform хэв 200 м² (160 хавтан, 960,000 вон), 30мм фиксатор 650 ш (390,000 вон), боох утас 45 кг (15 боодол, 90,000 вон) буюу материалын өртөг 24,480,000 вон, шууд цалингийн өртөг ${presentWorkers} хүн × 195,000 вон = 6,825,000 вон болж өдрийн нийт өртөг 31,305,000 вон боллоо.`,
+        zh: `今日春芽儿童中心新建工程现场（特木伦项目经理）在册作业人员共${totalWorkers}名，实际出勤${presentWorkers}名、缺勤${absentWorkers}名（出勤率${attRate}%），其中钢筋1班14名、模板2班8名、机电管道6名、砌筑防水7名分别进驻各作业面。当日主要完成了2层顶板及室外DECK钢筋绑扎（HD13 @150）计划38.5吨中的28.8吨（75%）以及2层墙体模板200平方米中的170平方米（85%）${extraTaskSentence ? '，并同步推进紧急派工任务：' + extraTaskSentence : ''}。安全管理严格执行班前TBM交底、安全帽下颌带佩戴、塔吊10米回转半径警戒及85dB以上护耳佩戴规则，CCTV实时监控显示佩戴安全帽${mgrCctvOnTotal}人次、未佩戴${mgrCctvOffTotal}人次（合规率${cctvRate}%），现场噪音72dB处于正常范围，保持连续84天零事故（Shield安全分92分·A级）。当日投入材料与成本方面，使用螺纹钢HD13共28.8吨（360根，单价80万/吨，原价23,040,000韩元）、模板胶合板200平方米（160张，单价6,000韩元，原价960,000韩元）、30mm垫块650个（单价600韩元，原价390,000韩元）及绑扎铁丝45kg（15卷，单价2,000韩元，原价90,000韩元），材料原价合计24,480,000韩元，加上直接人工原价6,825,000韩元（${presentWorkers}人×195,000韩元），今日总投入成本为31,305,000韩元。`,
+        en: `Today at the Neulbom Children's Center site (Director Temuulen), ${presentWorkers} of ${totalWorkers} registered workers were present with ${absentWorkers} absent (${attRate}% attendance), deployed across Rebar Crew 1 (14), Formwork Crew 2 (8), MEP (6), and Masonry/Waterproofing (7). Daily work covered 28.8 of 38.5 tons (75%) of 2F slab & DECK rebar placement (HD13 @150) and 170 of 200 m² (85%) of 2F wall formwork${extraTaskSentence ? ', along with dispatched work: ' + extraTaskSentence : ''}. Safety rules—including pre-work TBM, chinstrap fastening, 10m crane clearance, and hearing protection above 85 dB—were enforced, with CCTV helmet monitoring recording ${mgrCctvOnTotal} ON vs ${mgrCctvOffTotal} OFF (${cctvRate}% compliance), ambient noise at 72 dB (normal), and 84 consecutive accident-free days (Shield Score 92, Grade A). Daily material usage and cost comprised 28.8 tons of HD13 rebar (360 pcs at 800k KRW/t = 23,040,000 KRW), 200 m² of Euroform plywood (160 sheets at 6,000 KRW = 960,000 KRW), 650 cover spacers (30mm at 600 KRW = 390,000 KRW), and 45 kg of tie wire (15 rolls at 2,000 KRW = 90,000 KRW) for a material cost of 24,480,000 KRW, plus 6,825,000 KRW in direct labor (${presentWorkers} × 195,000 KRW), bringing total daily cost to 31,305,000 KRW.`,
+        uz: `Bugun Bolalar markazi qurilish obyektida (Prorab Temuulen) ro'yxatdagi ${totalWorkers} nafar ishchidan ${presentWorkers} nafari ishga chiqib, ${absentWorkers} nafari kelmagan holda (${attRate}% davomat) Armatura 1-brigada (14), Qolip 2-brigada (8), Santexnika (6) va Suvoq/Izolyatsiya (7) tarkibida ish olib borildi. Kunlik ishlar bo'yicha 2-qavat plita va DECK armaturasi (HD13 @150) rejadagi 38.5 tonnadan 28.8 tonna (75%) hamda 2-qavat devor qolipi 200 m² dan 170 m² (85%) bajarildi${extraTaskSentence ? ', shuningdek qo‘shimcha topshiriq (' + extraTaskSentence + ') ijro etilmoqda' : ''}. Xavfsizlik qoidalari—TBM, kaska bog'ichi, kran ostidagi 10m chegara va 85 dB+ shovqin himoyasi—nazorat qilinib, CCTV kaska monitoringida ${mgrCctvOnTotal} ta ON va ${mgrCctvOffTotal} ta OFF (${cctvRate}%), shovqin 72 dB (me'yorda) va 84 kun hodisasiz ko'rsatkich (Shield 92 ball, A daraja) qayd etildi. Sarflangan materiallar va tannarx HD13 armatura 28.8 tonna (360 dona, 23,040,000 von), Euroform qolip 200 m² (160 dona, 960,000 von), 30mm fiksator 650 dona (390,000 von) va sim 45 kg (15 o'ram, 90,000 von) bo'lib, jami material tannarxi 24,480,000 von va ish haqi 6,825,000 von (${presentWorkers} × 195,000 von) bilan kunlik umumiy xarajat 31,305,000 vonni tashkil etdi.`,
+        ko: `금일 늘봄학교(지역아동센터) 신축 현장(책임기술인 테무렌 소장)에는 총 등록 근로자 ${totalWorkers}명 중 ${presentWorkers}명이 출역하고 ${absentWorkers}명이 결근하여 ${attRate}%의 출역률을 기록했으며, 철근 1조 14명, 형틀 2조 8명, 설비 6명, 조적·방수 7명이 각 구역에 투입되었습니다. 당일 작업은 2층 슬래브 및 야외 DECK 철근 배근(HD13 @150) 목표 38.5톤 중 28.8톤을 완료해 75%를 달성했고, 2층 벽체 거푸집은 계획 200m² 중 170m²(85%)를 시공했습니다${extraTaskSentence ? ' (추가 지시 작업: ' + extraTaskSentence + ')' : ''}. 안전 관리는 작업 전 TBM, 안전모 턱끈 체결, 크레인 하부 반경 10m 출입 통제 및 소음 85 dB 초과 시 청력보호구(95 dB 이상 교대 휴식) 규칙을 적용 중이며, CCTV 안전모 감시 결과 착용 ${mgrCctvOnTotal}건·미착용 ${mgrCctvOffTotal}건(준수율 ${cctvRate}%), 현장 소음 72 dB(정상)로 84일 연속 무재해(Shield 안전지수 92점, A등급)를 유지하고 있습니다. 당일 투입된 자재와 원가는 이형철근 HD13 28.8톤(360본, 단가 800,000원/톤, 23,040,000원), 거푸집 유로폼·합판 200m²(160매, 단가 6,000원/매, 960,000원), 피복 스페이서 30mm 650개(단가 600원, 390,000원), 결속선 45kg(15롤, 단가 2,000원/kg, 90,000원)으로 자재 원가 24,480,000원이며, 직접 노무 원가 6,825,000원(${presentWorkers}명 × 평균 195,000원)을 합산한 금일 총 투입 비용 및 원가는 31,305,000원입니다.`
+      };
+      return dailyMap[lang] || dailyMap.ko;
+    }
+
+    function renderReportVisualBox(type, mode, lang) {
+      const box = document.getElementById('reportVisualBox');
+      if (!box) return;
+      const totalEl = document.getElementById('statTotalWorkers');
+      const totalWorkers = totalEl ? (parseInt(totalEl.innerText) || 40) : 40;
+      const presentWorkers = 35;
+      const cctvRate = ((mgrCctvOnTotal / Math.max(1, mgrCctvOnTotal + mgrCctvOffTotal)) * 100).toFixed(1);
+
+      if (mode === 'photo') {
+        const captions = {
+          ko: ["1) 2F 슬래브 철근 배근 (HD13 28.8t / 360본 · 스페이서 650개)", "2) CCTV 안전모 착용 감시 (ON " + mgrCctvOnTotal + " / OFF " + mgrCctvOffTotal + " · 크레인 10m 통제)", "3) 2F 벽체 유로폼 거푸집 (160매 / 170·200m² · 85%)"],
+          mn: ["1) 2F хучилтын арматур (HD13 28.8т / 360ш · фиксатор 650ш)", "2) CCTV каск хяналт (ON " + mgrCctvOnTotal + " / OFF " + mgrCctvOffTotal + " · Кран 10м)", "3) 2F ханын хэв хашмал (160 хавтан / 170·200м² · 85%)"],
+          zh: ["1) 2F 顶板钢筋绑扎 (HD13 28.8吨/360根 · 垫块650个)", "2) CCTV 安全帽识别监控 (佩戴" + mgrCctvOnTotal + " / 未戴" + mgrCctvOffTotal + " · 吊装10m管控)", "3) 2F 墙体钢模板施工 (160张 / 170·200m² · 85%)"],
+          en: ["1) 2F Slab Rebar (HD13 28.8t / 360 pcs · 650 spacers)", "2) CCTV Helmet Check (ON " + mgrCctvOnTotal + " / OFF " + mgrCctvOffTotal + " · 10m Crane Zone)", "3) 2F Wall Formwork (160 sheets / 170 of 200 m² · 85%)"],
+          uz: ["1) 2F Plita armaturasi (HD13 28.8t / 360 dona · 650 fiksator)", "2) CCTV kaska nazorati (ON " + mgrCctvOnTotal + " / OFF " + mgrCctvOffTotal + " · 10m zona)", "3) 2F Devor qolipi (160 dona / 170·200m² · 85%)"]
+        }[lang] || ["1) 2F 슬래브 철근 배근", "2) CCTV 안전모 감시", "3) 2F 벽체 거푸집"];
+
+        const photos = [
+          { src: "https://images.unsplash.com/photo-1541888946425-d0fbb18615f3?auto=format&fit=crop&w=600&q=80", bg: "#1e293b", accent: "#f97316", cap: captions[0] },
+          { src: "https://images.unsplash.com/photo-1504307651254-35680f356dfd?auto=format&fit=crop&w=600&q=80", bg: "#0f172a", accent: "#10b981", cap: captions[1] },
+          { src: "https://images.unsplash.com/photo-1581094794329-c8112a89af12?auto=format&fit=crop&w=600&q=80", bg: "#1e3a8a", accent: "#3b82f6", cap: captions[2] }
+        ];
+        box.innerHTML = photos.map(p => `
+          <div class="rounded-xl overflow-hidden border border-slate-200 bg-white shadow-xs">
+            <div class="relative h-28 bg-slate-900">
+              <img src="${p.src}" alt="${p.cap}" class="w-full h-full object-cover" onerror="this.style.display='none';this.nextElementSibling.classList.remove('hidden');">
+              <svg viewBox="0 0 320 112" class="hidden w-full h-full" xmlns="http://www.w3.org/2000/svg">
+                <rect width="320" height="112" fill="${p.bg}"/>
+                <rect x="18" y="20" width="284" height="72" rx="8" fill="none" stroke="${p.accent}" stroke-width="2" stroke-dasharray="5 3"/>
+                <circle cx="90" cy="56" r="18" fill="${p.accent}" opacity="0.85"/>
+                <rect x="125" y="42" width="140" height="10" rx="4" fill="#cbd5e1"/>
+                <rect x="125" y="60" width="95" height="8" rx="4" fill="#64748b"/>
+              </svg>
+            </div>
+            <div class="px-2.5 py-1.5 text-[10px] font-bold text-slate-700 bg-white">${p.cap}</div>
+          </div>
+        `).join('');
+        return;
+      }
+
+      if (mode === 'graph') {
+        const lbls = {
+          ko: { g1: "작업자 인원 & 공정률", g2: "당일 비용 및 원가 구성 (31,305,000원)", g3: "안전·CCTV·소음 & 자재 수량", w: `출역 ${presentWorkers}/${totalWorkers}명`, r: "철근 75% (28.8/38.5t)", f: "거푸집 85% (170/200m²)", m1: "철근 23.04M (73.6%)", m2: "노무 6.83M (21.8%)", m3: "부자재 1.44M (4.6%)", s1: `안전모 CCTV (${cctvRate}%)`, s2: "소음 72/110 dB", s3: "자재: 철근360본·유로폼160매·스페이서650개" },
+          mn: { g1: "Ажилчид & Гүйцэтгэл", g2: "Өдрийн өртөг (31,305,000₩)", g3: "Аюулгүй байдал & Материал", w: `Ирц ${presentWorkers}/${totalWorkers}`, r: "Арматур 75% (28.8/38.5т)", f: "Хэв 85% (170/200м²)", m1: "Арматур 23.04M (73.6%)", m2: "Цалин 6.83M (21.8%)", m3: "Дагалдах 1.44M (4.6%)", s1: `CCTV Каск (${cctvRate}%)`, s2: "Дуу 72/110 dB", s3: "Материал: 360ш·160хавтан·650фиксатор" },
+          zh: { g1: "作业人数与施工进度", g2: "当日费用与成本构成 (31,305,000₩)", g3: "安全状态与材料数量", w: `出勤 ${presentWorkers}/${totalWorkers}人`, r: "钢筋 75% (28.8/38.5吨)", f: "模板 85% (170/200m²)", m1: "钢筋 23.04M (73.6%)", m2: "人工 6.83M (21.8%)", m3: "辅材 1.44M (4.6%)", s1: `CCTV安全帽 (${cctvRate}%)`, s2: "噪音 72/110 dB", s3: "材料: 钢筋360根·模板160张·垫块650个" },
+          en: { g1: "Workforce & Work Progress", g2: "Daily Cost & Unit Cost Split (31.31M₩)", g3: "Safety CCTV, Noise & Materials", w: `Present ${presentWorkers}/${totalWorkers}`, r: "Rebar 75% (28.8/38.5t)", f: "Formwork 85% (170/200m²)", m1: "Rebar 23.04M (73.6%)", m2: "Labor 6.83M (21.8%)", m3: "Sub-Mat 1.44M (4.6%)", s1: `Helmet CCTV (${cctvRate}%)`, s2: "Noise 72/110 dB", s3: "Mat: 360 Rebar · 160 Forms · 650 Spacers" },
+          uz: { g1: "Ishchilar soni & Ish sur'ati", g2: "Kunlik tannarx tarkibi (31.31M₩)", g3: "Xavfsizlik CCTV & Materiallar", w: `Kelgan ${presentWorkers}/${totalWorkers}`, r: "Armatura 75% (28.8/38.5t)", f: "Qolip 85% (170/200m²)", m1: "Armatura 23.04M (73.6%)", m2: "Ish haqi 6.83M (21.8%)", m3: "Qo'shimcha 1.44M (4.6%)", s1: `CCTV Kaska (${cctvRate}%)`, s2: "Shovqin 72/110 dB", s3: "Mat: 360 armatura · 160 qolip · 650 fiksator" }
+        }[lang] || { g1: "작업자 & 공정률", g2: "원가 구성", g3: "안전 & 자재", w: `${presentWorkers}/${totalWorkers}`, r: "75%", f: "85%", m1: "73.6%", m2: "21.8%", m3: "4.6%", s1: `${cctvRate}%`, s2: "72 dB", s3: "360·160·650" };
+
+        const attPct = Math.round((presentWorkers / totalWorkers) * 100);
+        const periodScale = type === 'monthly' ? '43.5%' : (type === 'weekly' ? '99.2%' : `${attPct}%`);
+        box.innerHTML = `
+          <div class="p-2.5 bg-white rounded-xl border border-slate-200 space-y-2">
+            <div class="text-[11px] font-bold text-slate-800">${lbls.g1}</div>
+            <div class="space-y-1.5 text-[10px]">
+              <div><div class="flex justify-between mb-0.5"><span>${lbls.w}</span><b>${periodScale}</b></div><div class="w-full bg-slate-100 h-2 rounded-full"><div class="bg-blue-600 h-2 rounded-full" style="width:${attPct}%"></div></div></div>
+              <div><div class="flex justify-between mb-0.5"><span>${lbls.r}</span><b>75%</b></div><div class="w-full bg-slate-100 h-2 rounded-full"><div class="bg-orange-500 h-2 rounded-full" style="width:75%"></div></div></div>
+              <div><div class="flex justify-between mb-0.5"><span>${lbls.f}</span><b>85%</b></div><div class="w-full bg-slate-100 h-2 rounded-full"><div class="bg-emerald-500 h-2 rounded-full" style="width:85%"></div></div></div>
+            </div>
+          </div>
+          <div class="p-2.5 bg-white rounded-xl border border-slate-200 space-y-2">
+            <div class="text-[11px] font-bold text-slate-800">${lbls.g2}</div>
+            <div class="w-full h-3.5 rounded-full overflow-hidden flex bg-slate-100">
+              <div class="bg-orange-500 h-full" style="width:73.6%"></div>
+              <div class="bg-blue-600 h-full" style="width:21.8%"></div>
+              <div class="bg-amber-400 h-full" style="width:4.6%"></div>
+            </div>
+            <div class="grid grid-cols-3 gap-1 text-[9px] text-slate-600 font-semibold">
+              <div><span class="inline-block w-2 h-2 rounded-full bg-orange-500 mr-1"></span>${lbls.m1}</div>
+              <div><span class="inline-block w-2 h-2 rounded-full bg-blue-600 mr-1"></span>${lbls.m2}</div>
+              <div><span class="inline-block w-2 h-2 rounded-full bg-amber-400 mr-1"></span>${lbls.m3}</div>
+            </div>
+          </div>
+          <div class="p-2.5 bg-white rounded-xl border border-slate-200 space-y-2">
+            <div class="text-[11px] font-bold text-slate-800">${lbls.g3}</div>
+            <div class="space-y-1.5 text-[10px]">
+              <div><div class="flex justify-between mb-0.5"><span>${lbls.s1}</span><b>${cctvRate}%</b></div><div class="w-full bg-slate-100 h-2 rounded-full"><div class="bg-emerald-600 h-2 rounded-full" style="width:${cctvRate}%"></div></div></div>
+              <div><div class="flex justify-between mb-0.5"><span>${lbls.s2}</span><b>65%</b></div><div class="w-full bg-slate-100 h-2 rounded-full"><div class="bg-teal-500 h-2 rounded-full" style="width:65%"></div></div></div>
+              <div class="text-[10px] text-slate-500 font-semibold pt-0.5">${lbls.s3}</div>
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    function switchReportFormat(mode) {
+      currentReportFormat = mode || 'sentence';
+      document.querySelectorAll('.rep-mode-btn').forEach(btn => {
+        btn.classList.remove('bg-slate-800', 'text-white', 'shadow');
+        btn.classList.add('text-slate-500');
+      });
+      const cap = currentReportFormat.charAt(0).toUpperCase() + currentReportFormat.slice(1);
+      const activeBtn = document.getElementById(`tabRepMode${cap}`);
+      if (activeBtn) {
+        activeBtn.classList.add('bg-slate-800', 'text-white', 'shadow');
+        activeBtn.classList.remove('text-slate-500');
+      }
+      const textEl = document.getElementById('reportContentText');
+      const visualEl = document.getElementById('reportVisualBox');
+      if (currentReportFormat === 'sentence') {
+        if (textEl) {
+          textEl.classList.remove('hidden');
+          textEl.innerText = buildManagerAiReportText(currentReportType || 'daily', currentLang);
+        }
+        if (visualEl) visualEl.classList.add('hidden');
+      } else {
+        if (textEl) textEl.classList.add('hidden');
+        if (visualEl) {
+          visualEl.classList.remove('hidden');
+          renderReportVisualBox(currentReportType || 'daily', currentReportFormat, currentLang);
+        }
+      }
+    }
+
+    function applyMgrHelmetCctvEvent(evt, notify) {
+      if (!evt || typeof evt !== 'object') return;
+      if (evt.id && evt.id === mgrLastCctvId) return;
+      if (evt.id) mgrLastCctvId = evt.id;
+      const isOn = String(evt.status || 'ON').toUpperCase() === 'ON';
+      const worker = evt.worker || '김철근';
+      const zone = evt.zone || 'CAM-01 · 2F DECK';
+      const time = evt.time || 'LIVE';
+      const conf = evt.conf || (isOn ? '98%' : '96%');
+
+      if (isOn) mgrCctvOnTotal = Math.max(1, mgrCctvOnTotal + (notify ? 1 : 0));
+      else mgrCctvOffTotal = mgrCctvOffTotal + (notify ? 1 : 0);
+
+      const badge = document.getElementById('mgrCctvLiveBadge');
+      const bbox = document.getElementById('mgrCctvBbox');
+      const bboxTag = document.getElementById('mgrCctvBboxTag');
+      const workerTag = document.getElementById('mgrCctvWorkerTag');
+      const camLabel = document.getElementById('mgrCctvCamLabel');
+      const timeTag = document.getElementById('mgrCctvTimeTag');
+      const svgHelmet = document.getElementById('mgrCctvSvgHelmet');
+      const dict = managerTranslations[currentLang] || managerTranslations.ko;
+
+      if (badge) {
+        badge.textContent = isOn ? (dict.cctv_badge_on || 'HELMET ON') : (dict.cctv_badge_off || 'HELMET OFF');
+        badge.className = isOn
+          ? 'text-[10px] bg-emerald-100 text-emerald-800 font-bold px-2 py-0.5 rounded-full'
+          : 'text-[10px] bg-red-100 text-red-700 font-bold px-2 py-0.5 rounded-full animate-pulse';
+      }
+      if (bbox) {
+        bbox.className = isOn
+          ? 'absolute border-2 border-emerald-400 bg-emerald-500/15 rounded px-1.5 py-0.5 text-[9px] font-bold text-white transition-all'
+          : 'absolute border-2 border-red-500 bg-red-500/25 rounded px-1.5 py-0.5 text-[9px] font-bold text-white animate-pulse transition-all';
+      }
+      if (bboxTag) {
+        bboxTag.textContent = isOn ? `HELMET ON · ${conf}` : `⚠️ HELMET OFF · ${conf}`;
+        bboxTag.className = isOn ? 'bg-emerald-500 text-white px-1 rounded text-[9px] inline-block' : 'bg-red-600 text-white px-1 rounded text-[9px] inline-block';
+      }
+      if (workerTag) workerTag.textContent = worker;
+      if (camLabel) camLabel.textContent = zone;
+      if (timeTag) timeTag.textContent = time;
+      if (svgHelmet) svgHelmet.setAttribute('opacity', isOn ? '1' : '0.08');
+
+      const onEl = document.getElementById('mgrCctvOnCount');
+      const offEl = document.getElementById('mgrCctvOffCount');
+      const rateEl = document.getElementById('mgrCctvRate');
+      if (onEl) onEl.textContent = mgrCctvOnTotal;
+      if (offEl) offEl.textContent = mgrCctvOffTotal;
+      if (rateEl) rateEl.textContent = `${((mgrCctvOnTotal / Math.max(1, mgrCctvOnTotal + mgrCctvOffTotal)) * 100).toFixed(1)}%`;
+
+      const feed = document.getElementById('mgrHelmetCctvFeed');
+      if (feed) {
+        const row = document.createElement('div');
+        row.className = isOn
+          ? 'p-2 bg-emerald-50 border border-emerald-200 rounded-lg flex justify-between items-center'
+          : 'p-2 bg-red-50 border border-red-200 rounded-lg flex justify-between items-center';
+        row.innerHTML = `<span class="font-semibold ${isOn ? 'text-emerald-900' : 'text-red-900'}">${isOn ? '🟢' : '🚨'} [${zone}] ${worker} · HELMET ${isOn ? 'ON' : 'OFF'} (${conf})</span><span class="text-[9px] font-mono ${isOn ? 'text-emerald-700' : 'text-red-700'}">${time}</span>`;
+        feed.prepend(row);
+      }
+      if (notify) {
+        showToast(isOn ? `🟢 [CCTV] ${worker}: HELMET ON` : `🚨 [CCTV ALERT] ${worker}: HELMET OFF!`);
+        addNewNotification(isOn ? '🛡️ [CCTV 안전모 착용]' : '🚨 [CCTV 안전모 미착용]', `[${zone}] ${worker} · HELMET ${isOn ? 'ON' : 'OFF'} (${conf})`);
+      }
+      switchReportFormat(currentReportFormat);
+    }
+
+    function syncHelmetCctvFromStorage(showAlert) {
+      try {
+        const raw = localStorage.getItem('sfs_helmet_cctv_latest');
+        if (raw) {
+          const evt = JSON.parse(raw);
+          applyMgrHelmetCctvEvent(evt, Boolean(showAlert));
+        } else if (showAlert) {
+          showToast('📡 CCTV 수신 대기 중 (작업자 화면에서 감지 전송 가능)');
+        }
+      } catch (e) {}
+    }
+
+    function sendHelmetWarningToWorker() {
+      showToast(currentLang === 'en' ? '📢 Helmet-OFF warning sent to worker!' : (currentLang === 'mn' ? '📢 Каск өмсөх анхааруулга илгээгдлээ!' : (currentLang === 'zh' ? '📢 已向作业人员发送安全帽佩戴警告！' : (currentLang === 'uz' ? '📢 Ishchiga kaska ogohlantirishi yuborildi!' : '📢 안전모 미착용 작업자에게 즉시 착용 경고 알람을 발송했습니다!'))));
+      addNewNotification('📢 [안전모 경고 발송]', '미착용 구역 작업자 앱으로 즉시 안전모 착용 지시 전송 완료');
+    }
+
+    window.addEventListener('storage', function(e) {
+      if (e.key === 'sfs_helmet_cctv_latest' && e.newValue) {
+        try { applyMgrHelmetCctvEvent(JSON.parse(e.newValue), true); } catch (err) {}
+      }
+    });
+
+    function applyDispatchLanguageValues(lang) {
+      const dict = managerTranslations[lang] || managerTranslations.ko;
+      document.querySelectorAll('[data-i18n-value]').forEach(el => {
+        if (el.dataset.userEdited === '1') return;
+        const key = el.getAttribute('data-i18n-value');
+        if (dict && dict[key]) el.value = dict[key];
+      });
+    }
+
+    const _origSwitchReportTab = switchReportTab;
+    switchReportTab = function(type) {
+      _origSwitchReportTab(type);
+      switchReportFormat(currentReportFormat);
+    };
+
+    const _origRegisterNewWorker = registerNewWorker;
+    registerNewWorker = function() {
+      _origRegisterNewWorker();
+      switchReportTab(currentReportType || 'daily');
+    };
+
+    const _origDispatchTaskToWorkers = dispatchTaskToWorkers;
+    dispatchTaskToWorkers = function() {
+      const taskName = document.getElementById('dispatchTaskName').value;
+      const floor = document.getElementById('dispatchFloor').value;
+      const qty = document.getElementById('dispatchQty').value;
+      dispatchedTaskLogs.push({ taskName, floor, qty });
+      _origDispatchTaskToWorkers();
+      switchReportTab(currentReportType || 'daily');
+    };
+
+    const _origChangeLanguageMgr = changeLanguage;
+    changeLanguage = function(lang) {
+      _origChangeLanguageMgr(lang);
+      applyDispatchLanguageValues(lang);
+      switchReportTab(currentReportType || 'daily');
+    };
+
+    // Init
+    window.addEventListener('message', function(event) {
+      if (event.data && event.data.type === 'SFS_CHANGE_LANG' && event.data.lang) {
+        changeLanguage(event.data.lang);
+      }
+      if (event.data && event.data.type === 'SFS_HELMET_CCTV') {
+        applyMgrHelmetCctvEvent(event.data, true);
+      }
+    });
+
+    try {
+      switchReportTab('daily');
+      syncHelmetCctvFromStorage(false);
+      const urlParams = new URLSearchParams(window.location.search);
+      const langParam = urlParams.get('lang');
+      if (langParam && managerTranslations[langParam]) changeLanguage(langParam);
+      if (window.lucide && typeof lucide.createIcons === 'function') lucide.createIcons();
+    } catch (e) {}
+
+    // Bottom Tab Actions: AI 통역 (KO/EN/MN) & SFS AI Hub (Non-Destructive Modals)
+    function openAiTranslator() {
+      voiceRender();
+      const m = document.getElementById('sfsTrModal');
+      if (m) m.classList.remove('hidden');
+      if (window.lucide && typeof lucide.createIcons === 'function') lucide.createIcons();
+    }
+    function closeAiTranslatorModal() {
+      const m = document.getElementById('sfsTrModal');
+      if (m) m.classList.add('hidden');
+    }
+    function openSfsAiHub() {
+      const m = document.getElementById('sfsAiModal');
+      if (m) m.classList.remove('hidden');
+      if (window.lucide && typeof lucide.createIcons === 'function') lucide.createIcons();
+    }
+    function closeSfsAiHub() {
+      const m = document.getElementById('sfsAiModal');
+      if (m) m.classList.add('hidden');
+    }
+    function openSafetyMonitorPage() {
+      closeSfsAiHub();
+      window.location.href = 'safety.html';
+    }
+    function openMgrCctvSection() {
+      closeSfsAiHub();
+      const el = document.getElementById('mgrHelmetCctvCard');
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        el.classList.add('ring-4', 'ring-orange-400');
+        setTimeout(() => el.classList.remove('ring-4', 'ring-orange-400'), 1400);
+      }
+    }
+    function openMgrReportSection() {
+      closeSfsAiHub();
+      const el = document.getElementById('tabRepDaily');
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+    function askSfsAi(preset) {
+      const inp = document.getElementById('sfsAiInput');
+      const box = document.getElementById('sfsAiAnswer');
+      if (!box) return;
+      const q = (preset || (inp ? inp.value : '') || '').trim();
+      if (preset && inp) inp.value = preset;
+      const low = q.toLowerCase();
+      if (!q) {
+        box.textContent = '🤖 안전모, 소음 기준, 크레인 반경, 오늘 공정 진척에 대해 질문해 주세요.';
+      } else if (/안전모|헬멧|helmet|каск/.test(low)) {
+        box.textContent = '⛑️ [안전모 기준] 현장 전 구역 안전모 착용 및 턱끈 체결 필수입니다. CCTV AI가 미착용을 감지하면 즉시 작업자 경고 및 관리자 알림이 전송됩니다.';
+      } else if (/소음|db|noise|шум/.test(low)) {
+        box.textContent = '🔊 [소음 기준] 85 dB 이상 작업 시 귀마개·귀덮개 등 청력보호구 착용 필수이며, 95 dB 이상은 40~50분 작업 후 10~15분 휴식을 권장합니다.';
+      } else if (/크레인|장비|굴착기|crane|кран/.test(low)) {
+        box.textContent = '🏗️ [중장비 안전] 크레인 양중 하부 및 굴착기 회전 반경(10m) 내 출입을 통제하며, 유도자(신호수) 배치 상태에서 작업해야 합니다.';
+      } else {
+        box.textContent = '📈 [금일 AI 브리핑] 2층 슬래브 철근 배근 진척률 75% (28.8/38.5톤)이며, Shield 안전지수는 92점(A등급)입니다.';
+      }
+    }
+
+    const SFS_MIC = { active: null };
+    function micUI(cfg, on) {
+      const b = document.getElementById(cfg.btn);
+      if (!b) return;
+      b.textContent = on ? '⏹' : '🎤';
+      b.classList.toggle('animate-pulse', on);
+      b.classList.toggle('ring-4', on);
+      b.classList.toggle('ring-red-400', on);
+    }
+    function micToggle(cfg) {
+      if (SFS_MIC.active) {
+        const prev = SFS_MIC.active; SFS_MIC.active = null;
+        try { prev.rec.stop(); } catch (e) {}
+        micUI(prev.cfg, false); prev.cfg.status('🎤 마이크 꺼짐 · ' + prev.cfg.doneMsg);
+        if (prev.cfg === cfg) return;
+      }
+      const textEl = document.getElementById(cfg.text);
+      let base = textEl && textEl.value ? textEl.value.trim() + ' ' : '';
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) {
+        if (textEl) textEl.focus();
+        cfg.status('⌨️ 이 브라우저는 음성 인식을 지원하지 않아 직접 입력 가능합니다');
+        return;
+      }
+      const rec = new SR(); const a = { rec, cfg }; SFS_MIC.active = a;
+      rec.lang = cfg.lang(); rec.interimResults = true; rec.continuous = true;
+      rec.onresult = e => { let fin = '', tmp = ''; for (let i = e.resultIndex; i < e.results.length; i++) { const t = e.results[i][0].transcript; if (e.results[i].isFinal) fin += t; else tmp += t; } if (fin) base += fin + ' '; if (textEl) textEl.value = (base + tmp).trim(); };
+      rec.onerror = e => { if (SFS_MIC.active === a) { SFS_MIC.active = null; micUI(cfg, false); cfg.status('음성 인식 오류: ' + e.error); } };
+      rec.onend = () => { if (SFS_MIC.active === a) { SFS_MIC.active = null; micUI(cfg, false); cfg.status('🎤 마이크 꺼짐'); } };
+      try { rec.start(); micUI(cfg, true); cfg.status('🔴 마이크 켜짐 · 듣는 중… 말을 마치면 ⏹'); } catch (e) { SFS_MIC.active = null; cfg.status('음성 인식을 시작할 수 없습니다'); }
+    }
+    const VOICE_MIC = { btn: 'sfs_voiceMic', text: 'sfs_voiceText', lang: () => document.getElementById('sfs_voiceLang').value, status: t => { document.getElementById('sfs_voiceStatus').textContent = t; }, doneMsg: '내용 확인 후 "보고서 저장·전송"' };
+    const TR_MIC = { btn: 'sfs_trMic', text: 'sfs_trIn', lang: () => ({ ko: 'ko-KR', en: 'en-US', mn: 'mn-MN' })[document.getElementById('sfs_trSrc').value], status: t => { document.getElementById('sfs_trStatus').textContent = t; }, doneMsg: '🌐 번역하기를 누르세요' };
+
+    const VOICE = { key: 'sfs_voice_reports_v1', _mem: [] };
+    const VOICE_RULES = [
+      { cat: '🚨 안전사고 (긴급)', color: 'bg-red-600', to: '현장소장 · 안전관리자 · CM 관리자', act: '즉시 작업 중지 및 현장 확인, 필요 시 119 신고', kw: ['다쳤', '부상', '사고', '넘어', '추락', '떨어', '끼임', '끼었', '깔렸', '119', '병원', '피가', '응급', 'injur', 'accident', 'fell', 'осол', 'гэмт'] },
+      { cat: '⛑️ 안전 위반', color: 'bg-orange-500', to: '안전관리자 · 작업반장', act: '해당 작업자 안전교육 및 보호구 착용 확인', kw: ['안전모', '헬멧', '안전대', '안전벨트', '조끼', '미착용', '안 쓰', '안쓰', '안 쓴', '보호구', 'helmet', 'hard hat', 'каск', 'дуулга'] },
+      { cat: '⏱️ 공정 지연', color: 'bg-amber-500', to: '공무 담당 · CM 관리자', act: '공정표 재검토 및 만회 계획 수립', kw: ['지연', '늦어', '늦게', '못했', '못 했', '연기', '순연', '우천', '비가', '비 와', '눈이', 'delay', 'rain', 'хоцр', 'бороо'] },
+      { cat: '✅ 작업 완료·진척', color: 'bg-emerald-600', to: '현장 관리자 · 발주자 보고서', act: '공정률 업데이트', kw: ['완료', '끝났', '끝냈', '마감', '마쳤', '퍼센트', '%', 'done', 'finished', 'complete', 'дууссан'] },
+      { cat: '🏗️ 자재·장비', color: 'bg-blue-600', to: '자재 담당 · 장비 담당', act: '자재 수급 / 장비 점검 일정 확인', kw: ['자재', '철근', '레미콘', '시멘트', '거푸집', '부족', '장비', '크레인', '굴착기', '고장', '펌프카', 'material', 'crane', 'broken', 'материал', 'кран'] }
+    ];
+    function voiceClassify(t) {
+      const low = t.toLowerCase();
+      for (const r of VOICE_RULES) if (r.kw.some(k => low.includes(k.toLowerCase()))) return r;
+      return { cat: '📝 일반 보고', color: 'bg-slate-500', to: '현장 관리자', act: '내용 확인', kw: [] };
+    }
+    function voiceExtract(t) {
+      const floor = (t.match(/(지하\s*)?\d+\s*층/) || [])[0];
+      const people = (t.match(/\d+\s*명/) || [])[0] || (/(한|두|세|네|다섯)\s*명/.test(t) ? t.match(/(한|두|세|네|다섯)\s*명/)[0] : null);
+      const pct = (t.match(/\d+\s*(%|퍼센트)/) || [])[0];
+      const qty = (t.match(/\d+(\.\d+)?\s*(톤|t|m³|루베|㎥|m2|㎡|평)/) || [])[0];
+      return { floor, people, pct, qty };
+    }
+    function voiceLoad() { try { return JSON.parse(localStorage.getItem(VOICE.key) || '[]'); } catch (e) { return VOICE._mem || []; } }
+    function voiceStore(list) { VOICE._mem = list; try { localStorage.setItem(VOICE.key, JSON.stringify(list)); } catch (e) {} }
+    function voiceMessage(r) {
+      const lines = [`[SiteFlowShield 현장 보고] ${r.time}`, `현장: ${r.site}`, `분류: ${r.cat}`];
+      if (r.floor) lines.push(`위치: ${r.floor}`);
+      if (r.people) lines.push(`인원: ${r.people}`);
+      if (r.pct) lines.push(`진척: ${r.pct}`);
+      if (r.qty) lines.push(`물량: ${r.qty}`);
+      lines.push(`내용: ${r.text}`, `권장 조치: ${r.act}`, `수신: ${r.to}`);
+      return lines.join('\n');
+    }
+    function voiceRender() {
+      const list = voiceLoad(), box = document.getElementById('sfs_voiceList'), cnt = document.getElementById('sfs_voiceCount');
+      if (cnt) cnt.textContent = list.length;
+      if (!box) return;
+      box.innerHTML = '';
+      if (!list.length) { box.innerHTML = '<div class="text-center text-slate-400 py-3">아직 저장된 보고가 없습니다</div>'; return; }
+      list.forEach((r, i) => {
+        const d = document.createElement('div'); d.className = 'bg-white rounded-lg border border-violet-200 p-2';
+        const head = document.createElement('div'); head.className = 'flex items-center justify-between gap-2 mb-1';
+        const chip = document.createElement('span'); chip.className = 'text-white text-[10px] font-bold px-2 py-0.5 rounded ' + r.color; chip.textContent = r.cat;
+        const tm = document.createElement('span'); tm.className = 'text-[10px] text-slate-500'; tm.textContent = r.time + ' · 전송 완료 ✓';
+        head.append(chip, tm);
+        const body = document.createElement('pre'); body.className = 'whitespace-pre-wrap text-[11px] text-slate-800 font-sans'; body.textContent = voiceMessage(r);
+        const btns = document.createElement('div'); btns.className = 'flex gap-2 mt-1';
+        const mk = (label, fn) => { const b = document.createElement('button'); b.className = 'text-[11px] px-2 py-1 rounded bg-violet-100 text-violet-800 font-bold'; b.textContent = label; b.onclick = fn; return b; };
+        btns.append(
+          mk('📋 복사', async () => { try { await navigator.clipboard.writeText(voiceMessage(r)); showToast('메시지를 복사했습니다'); } catch (e) { showToast('복사가 막혀 있습니다'); } }),
+          mk('📤 공유', async () => { if (navigator.share) { try { await navigator.share({ title: 'SiteFlowShield 현장 보고', text: voiceMessage(r) }); } catch (e) {} } else showToast('복사를 사용하세요'); }),
+          mk('🗑 삭제', () => { const l = voiceLoad(); l.splice(i, 1); voiceStore(l); voiceRender(); })
+        );
+        d.append(head, body, btns); box.append(d);
+      });
+    }
+    function voiceSave() {
+      if (SFS_MIC.active && SFS_MIC.active.cfg === VOICE_MIC) micToggle(VOICE_MIC);
+      const text = document.getElementById('sfs_voiceText').value.trim();
+      if (!text) { document.getElementById('sfs_voiceStatus').textContent = '먼저 말하거나 내용을 입력하세요'; return; }
+      const rule = voiceClassify(text), ex = voiceExtract(text);
+      const now = new Date();
+      const r = {
+        time: now.toLocaleString('ko-KR', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }),
+        site: '늘봄학교(지역아동센터) 신축 현장', text, cat: rule.cat, color: rule.color, act: rule.act, to: rule.to, ...ex
+      };
+      const list = voiceLoad(); list.unshift(r); voiceStore(list.slice(0, 50)); voiceRender();
+      document.getElementById('sfs_voiceText').value = '';
+      document.getElementById('sfs_voiceStatus').textContent = `✅ 저장 완료 · ${rule.to}에게 자동 전송`;
+      addNewNotification(`🎙️ [${rule.cat}]`, text);
+      showToast(`📨 현장 보고 전송 완료 (${rule.cat})`);
+    }
+    function voiceClear() { voiceStore([]); voiceRender(); document.getElementById('sfs_voiceStatus').textContent = '보고 기록을 모두 삭제했습니다'; }
+    function voiceToggle() { micToggle(VOICE_MIC); }
+
+    const TR = { last: { text: '', lang: 'ko', original: '', src: 'en' } };
+    const TR_SR = { ko: 'ko-KR', en: 'en-US', mn: 'mn-MN' };
+    const TR_PHRASES = [
+      { ko: '안전모를 착용하세요', en: 'Please wear your hard hat', mn: 'Каскаа өмсөөрэй' },
+      { ko: '위험구역입니다. 들어가지 마세요', en: 'Danger zone. Do not enter', mn: 'Аюултай бүс. Бүү ор' },
+      { ko: '작업을 멈추세요', en: 'Stop working now', mn: 'Ажлаа зогсоо' },
+      { ko: '크레인 작업 중입니다', en: 'The crane is operating', mn: 'Кран ажиллаж байна' },
+      { ko: '다친 사람이 있습니까?', en: 'Is anyone injured?', mn: 'Гэмтсэн хүн байна уу?' },
+      { ko: '10분 휴식입니다', en: 'Take a 10-minute break', mn: '10 минутын завсарлага' },
+      { ko: '오늘 목표는 철근 3톤입니다', en: "Today's target is 3 tons of rebar", mn: 'Өнөөдрийн зорилт 3 тонн арматур' }
+    ];
+    function trStatus(t) { const e = document.getElementById('sfs_trStatus'); if (e) e.textContent = t; }
+    function trSwap() { const a = document.getElementById('sfs_trSrc').value; document.getElementById('sfs_trSrc').value = document.getElementById('sfs_trTgt').value; document.getElementById('sfs_trTgt').value = a; }
+    function trPhraseLookup(text, src, tgt) {
+      const n = text.trim().replace(/[.!?。]+$/, '').toLowerCase();
+      const p = TR_PHRASES.find(x => (x[src] || '').replace(/[.!?]+$/, '').toLowerCase() === n);
+      return p ? p[tgt] : null;
+    }
+    async function trTranslate(text, src, tgt) {
+      if (src === tgt) return { text, by: '같은 언어' };
+      const local = trPhraseLookup(text, src, tgt);
+      if (local) return { text: local, by: '현장 안전 문장집 (오프라인)' };
+      const url = 'https://api.mymemory.translated.net/get?q=' + encodeURIComponent(text.slice(0, 480)) + '&langpair=' + src + '|' + tgt;
+      const r = await fetch(url);
+      if (!r.ok) throw new Error('번역 서버 응답 오류 (' + r.status + ')');
+      const j = await r.json();
+      const out = j && j.responseData && j.responseData.translatedText;
+      if (!out || /MYMEMORY WARNING|QUERY LENGTH LIMIT/i.test(out)) throw new Error('오늘 무료 번역 한도를 넘었거나 문장이 너무 깁니다');
+      const tmp = document.createElement('textarea'); tmp.innerHTML = out;
+      return { text: tmp.value, by: 'AI 번역 (MyMemory)' };
+    }
+    async function trRun() {
+      if (SFS_MIC.active && SFS_MIC.active.cfg === TR_MIC) micToggle(TR_MIC);
+      const text = document.getElementById('sfs_trIn').value.trim(), src = document.getElementById('sfs_trSrc').value, tgt = document.getElementById('sfs_trTgt').value;
+      if (!text) { trStatus('번역할 내용을 말하거나 입력하세요'); return; }
+      trStatus('🔄 번역 중…'); document.getElementById('sfs_trOut').textContent = '…';
+      try {
+        const res = await trTranslate(text, src, tgt);
+        document.getElementById('sfs_trOut').textContent = res.text; document.getElementById('sfs_trSrcInfo').textContent = '번역: ' + res.by;
+        TR.last = { text: res.text, lang: tgt, original: text, src };
+        trStatus('✅ 번역 완료 · 🔊 읽어주기로 들려줄 수 있습니다');
+      } catch (e) {
+        document.getElementById('sfs_trOut').textContent = '번역 실패'; document.getElementById('sfs_trSrcInfo').textContent = '';
+        trStatus('⚠️ ' + (e.message || '인터넷 연결을 확인하세요') + ' · 아래 안전 문장은 오프라인 동작');
+      }
+    }
+    function trSpeak(text, lang) {
+      text = text || TR.last.text; lang = lang || TR.last.lang;
+      if (!text) { trStatus('먼저 번역하세요'); return; }
+      if (!('speechSynthesis' in window)) { trStatus('이 브라우저는 음성 읽기를 지원하지 않습니다'); return; }
+      const u = new SpeechSynthesisUtterance(text); u.lang = TR_SR[lang]; u.rate = 0.95;
+      const voices = speechSynthesis.getVoices();
+      const v = voices.find(x => x.lang && x.lang.toLowerCase().startsWith(lang));
+      if (v) u.voice = v;
+      speechSynthesis.cancel(); speechSynthesis.speak(u);
+    }
+    async function trCopy() {
+      if (!TR.last.text) { trStatus('먼저 번역하세요'); return; }
+      try { await navigator.clipboard.writeText(TR.last.text); trStatus('📋 번역문을 복사했습니다'); } catch (e) { trStatus('복사가 막혀 있습니다'); }
+    }
+    function trToReport() {
+      if (!TR.last.text) { trStatus('먼저 번역하세요'); return; }
+      const ko = TR.last.lang === 'ko' ? TR.last.text : (TR.last.src === 'ko' ? TR.last.original : TR.last.text);
+      const vt = document.getElementById('sfs_voiceText');
+      if (vt) { vt.value = (vt.value ? vt.value + ' ' : '') + ko; vt.scrollIntoView({ behavior: 'smooth', block: 'center' }); trStatus('🎙️ 음성 현장 보고에 넣었습니다 → "보고서 저장·전송"을 누르세요'); }
+    }
+    function trMicToggle() { micToggle(TR_MIC); }
+    (function trInitPhrases() {
+      const box = document.getElementById('sfs_trPhrases'); if (!box) return;
+      TR_PHRASES.forEach(p => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'px-2 py-1 rounded-full bg-white border border-sky-300 text-[11px] font-semibold text-sky-900';
+        b.textContent = p.ko;
+        b.onclick = () => {
+          const tgt = document.getElementById('sfs_trTgt').value === 'ko' ? (document.getElementById('sfs_trSrc').value === 'ko' ? 'en' : document.getElementById('sfs_trSrc').value) : document.getElementById('sfs_trTgt').value;
+          document.getElementById('sfs_trIn').value = p.ko; document.getElementById('sfs_trOut').textContent = p[tgt]; document.getElementById('sfs_trSrcInfo').textContent = '번역: 현장 안전 문장집 (오프라인)';
+          TR.last = { text: p[tgt], lang: tgt, original: p.ko, src: 'ko' }; trSpeak(p[tgt], tgt); trStatus('🔊 ' + p[tgt]);
+        };
+        box.append(b);
+      });
+    })();
+    voiceRender();
+  </script>
+</body>
+</html>
